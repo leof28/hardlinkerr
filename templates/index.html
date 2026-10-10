@@ -4,65 +4,289 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hardlinkerr</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
-      --bg: #0a0f1e;
-      --surface: rgba(255,255,255,0.04);
-      --surface-hover: rgba(255,255,255,0.08);
-      --border: rgba(255,255,255,0.08);
-      --accent: #6366f1;
-      --accent2: #a855f7;
+      --bg: #0b1220;
+      --surface: #121a2b;
+      --surface-hover: #1a2438;
+      --border: rgba(148, 163, 184, 0.14);
+      --accent: #2dd4bf;
+      --accent-dim: rgba(45, 212, 191, 0.15);
       --text: #e2e8f0;
-      --muted: #64748b;
+      --muted: #94a3b8;
+      --danger: #f87171;
+      --sidebar-w: 220px;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; min-height: 100vh; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', system-ui, sans-serif;
+      min-height: 100vh;
+    }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(99,102,241,0.4); border-radius: 3px; }
-    .glass { background: var(--surface); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: 12px; }
+    ::-webkit-scrollbar-thumb { background: rgba(45, 212, 191, 0.35); border-radius: 3px; }
+    .glass {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
     .glass-hover:hover { background: var(--surface-hover); }
-    .grad-text { background: linear-gradient(135deg, #6366f1, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
-    .grad-btn { background: linear-gradient(135deg, #6366f1, #a855f7); border: none; cursor: pointer; color: white; border-radius: 8px; transition: opacity 0.2s; }
-    .grad-btn:hover { opacity: 0.85; }
+    .btn-primary {
+      background: var(--accent);
+      border: none;
+      cursor: pointer;
+      color: #0b1220;
+      border-radius: 8px;
+      font-weight: 600;
+      font-family: inherit;
+      transition: filter 0.15s;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-ghost:hover { background: var(--surface-hover); }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: var(--danger);
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+    }
     button:disabled { opacity: 0.5 !important; cursor: not-allowed !important; }
-    .tab-btn { background: transparent; border: none; cursor: pointer; color: var(--muted); padding: 8px 16px; border-radius: 8px; transition: all 0.2s; font-size: 14px; white-space: nowrap; }
-    .tab-btn.active { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .nav-item.active {
+      color: var(--accent);
+      background: var(--accent-dim);
+    }
+    .nav-badge {
+      margin-left: auto;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 8px;
+      transition: all 0.15s;
+      font-size: 13px;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: var(--accent-dim);
+      color: var(--accent);
+    }
     .tab-btn:hover:not(.active) { color: var(--text); background: rgba(255,255,255,0.03); }
-    input, select, textarea { background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 8px 12px; font-size: 14px; outline: none; transition: border-color 0.2s; }
+    input, select, textarea {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 8px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+    }
     input:focus, select:focus, textarea:focus { border-color: var(--accent); }
     select option { background: #1e293b; }
-    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; }
-    .badge-blue { background: rgba(99,102,241,0.2); color: #818cf8; border: 1px solid rgba(99,102,241,0.3); }
-    .badge-purple { background: rgba(168,85,247,0.2); color: #c084fc; border: 1px solid rgba(168,85,247,0.3); }
-    .badge-green { background: rgba(34,197,94,0.2); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
-    .badge-red { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
-    .badge-yellow { background: rgba(234,179,8,0.2); color: #facc15; border: 1px solid rgba(234,179,8,0.3); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+    .badge-blue { background: rgba(56,189,248,0.15); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.25); }
+    .badge-purple { background: rgba(167,139,250,0.15); color: #c4b5fd; border: 1px solid rgba(167,139,250,0.25); }
+    .badge-green { background: rgba(34,197,94,0.15); color: #4ade80; border: 1px solid rgba(34,197,94,0.25); }
+    .badge-red { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.25); }
+    .badge-yellow { background: rgba(234,179,8,0.15); color: #facc15; border: 1px solid rgba(234,179,8,0.25); }
     .badge-gray { background: rgba(100,116,139,0.2); color: #94a3b8; border: 1px solid rgba(100,116,139,0.3); }
-    .badge-teal { background: rgba(20,184,166,0.2); color: #2dd4bf; border: 1px solid rgba(20,184,166,0.3); }
-    .movie-card { position: relative; cursor: pointer; border-radius: 10px; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
-    .movie-card:hover { transform: translateY(-3px); box-shadow: 0 8px 32px rgba(99,102,241,0.25); }
+    .badge-teal { background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(45,212,191,0.3); }
+    .movie-card {
+      position: relative;
+      cursor: pointer;
+      border-radius: 10px;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+      background: var(--surface);
+    }
+    .movie-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
     .movie-card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block; }
-    .movie-card .overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 50%); opacity: 0; transition: opacity 0.2s; }
+    .movie-card .overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 50%);
+      opacity: 0; transition: opacity 0.2s;
+    }
     .movie-card:hover .overlay { opacity: 1; }
-    .movie-card .card-info { position: absolute; bottom: 0; left: 0; right: 0; padding: 8px; transform: translateY(100%); transition: transform 0.2s; }
+    .movie-card .card-info {
+      position: absolute; bottom: 0; left: 0; right: 0; padding: 8px;
+      transform: translateY(100%); transition: transform 0.2s;
+    }
     .movie-card:hover .card-info { transform: translateY(0); }
     .checkbox-overlay { position: absolute; top: 6px; left: 6px; z-index: 10; }
     .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; }
-    .modal-box { background: #0f172a; border: 1px solid var(--border); border-radius: 16px; max-width: 900px; width: 100%; max-height: 90vh; overflow-y: auto; }
-    .progress-bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
-    .progress-fill { height: 100%; background: linear-gradient(90deg, #6366f1, #a855f7); border-radius: 3px; transition: width 0.4s; }
-    .log-line { font-family: 'Courier New', monospace; font-size: 12px; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.03); }
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 900px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .progress-bar { height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s; }
+    .log-line {
+      font-family: ui-monospace, 'Cascadia Code', monospace;
+      font-size: 12px;
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+    }
     .animate-spin { animation: spin 1s linear infinite; }
     @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
     *:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 60;
+      transition: transform 0.2s ease;
+    }
+    .sidebar-brand {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+      padding: 8px 14px 20px;
+      letter-spacing: -0.02em;
+    }
+    .main-area {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      background: rgba(11, 18, 32, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .content { padding: 20px 24px 40px; flex: 1; }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+      font-family: inherit;
+      color: inherit;
+      width: 100%;
+    }
+    .stat-card:hover { border-color: rgba(45, 212, 191, 0.4); background: var(--surface-hover); }
+    .stat-card .value { font-size: 28px; font-weight: 700; line-height: 1.1; }
+    .stat-card .label { font-size: 13px; color: var(--muted); margin-top: 6px; }
+    .stat-card .cta { font-size: 12px; color: var(--accent); margin-top: 10px; font-weight: 600; }
+    .drawer-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 55;
+    }
+    .menu-btn {
+      display: none;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+    }
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .drawer-overlay.open { display: block; }
+      .main-area { margin-left: 0; }
+      .menu-btn { display: inline-flex; }
+      .content { padding: 16px; }
+      .topbar { padding: 10px 14px; }
+    }
   </style>
 </head>
 <body>
@@ -74,7 +298,44 @@ const { useState, useEffect, useCallback, useRef, useMemo } = React;
 const T = {
   fr: {
     appTitle: 'Hardlinkerr',
-    tabs: { library: '🎬 Bibliothèque', issues: '⚠️ Problèmes', series: '📁 Séries', stats: '📊 Stats', logs: '📋 Logs', settings: '⚙️ Paramètres' },
+    nav: {
+      home: 'Accueil',
+      library: 'Films',
+      health: 'Santé',
+      stats: 'Stats',
+      settings: 'Config',
+    },
+    home: {
+      title: 'Vue d\'ensemble',
+      subtitle: 'Ce qui demande votre attention',
+      movies: 'Films',
+      linked: 'Liens OK',
+      missing: 'Manquants',
+      orphans: 'Orphelins',
+      duplicates: 'Doublons',
+      wrongGenre: 'Mauvais genre',
+      seriesOrphans: 'Séries orphelines',
+      viewFix: 'Voir / Corriger',
+      viewMissing: 'Voir les manquants',
+      allGood: 'Tout est en ordre',
+      allGoodHint: 'Aucun problème détecté pour le moment.',
+      refresh: 'Actualiser',
+      scanDisk: 'Scan complet',
+      openConfig: 'Ouvrir la config',
+      configNeeded: 'Radarr n\'est pas configuré',
+      configNeededHint: 'Renseignez l\'URL et la clé API dans Config.',
+      loadingHealth: 'Analyse santé…',
+    },
+    topbar: {
+      scan: 'Scan',
+      runAll: 'Créer tous les hardlinks',
+      confirmRunAll: 'Recréer TOUS les hardlinks pour tous les films ?',
+    },
+    health: {
+      title: 'Santé',
+      movies: 'Films',
+      series: 'Séries',
+    },
     library: {
       search: 'Rechercher un film…',
       allGenres: 'Tous les genres',
@@ -109,16 +370,17 @@ const T = {
       size: 'Taille',
       linkedCol: 'Liés',
       progress: 'Progression',
+      clickHint: 'Cliquez sur « Calculer les stats » pour démarrer',
     },
     modal: {
-      genres: '🎭 Genres',
-      studios: '🎬 Studios',
-      platforms: '📺 Plateformes',
-      createLinks: '🔗 Créer les hardlinks',
-      deleteMovie: '🗑 Supprimer le film',
-      ok: '✓ OK',
-      missing: '⚠ Manquant',
-      delete: '🗑 Supprimer',
+      genres: 'Genres',
+      studios: 'Studios',
+      platforms: 'Plateformes',
+      createLinks: 'Créer les hardlinks',
+      deleteMovie: 'Supprimer le film',
+      ok: 'OK',
+      missing: 'Manquant',
+      delete: 'Supprimer',
       fileSize: 'Taille',
       watchCount: 'Visions',
       seen: 'Vu',
@@ -128,7 +390,7 @@ const T = {
       confirmHardlinkDel: 'Supprimer ce hardlink ?',
     },
     issues: {
-      title: 'Problèmes détectés',
+      title: 'Problèmes films',
       duplicates: 'Doublons',
       orphans: 'Orphelins',
       wrongGenre: 'Mauvais genre',
@@ -137,28 +399,39 @@ const T = {
       loading: 'Analyse en cours…',
       ignore: 'Ignorer',
       fix: 'Corriger',
-      delete: '🗑 Supprimer',
-      deleteAll: '🗑 Tout supprimer',
-      deleteAllDuplicates: '🗑 Supprimer tous les doublons',
-      deleteAllOrphans: '🗑 Supprimer tous les orphelins',
-      deleteAllWrongGenre: '🗑 Supprimer tous les mauvais genres',
+      delete: 'Supprimer',
+      deleteAll: 'Tout supprimer',
+      deleteAllDuplicates: 'Supprimer tous les doublons',
+      deleteAllOrphans: 'Supprimer tous les orphelins',
+      deleteAllWrongGenre: 'Supprimer tous les mauvais genres',
       confirmDeleteIssue: 'Supprimer ce problème (action irréversible) ?',
       confirmDeleteMultiple: 'Supprimer ces problèmes (action irréversible) ?',
       deleteSuccess: 'Suppression réussie',
+      ignored: 'Éléments ignorés',
     },
     series: {
       title: 'Séries orphelines',
       noSeries: 'Aucune série orpheline',
       refresh: 'Actualiser',
+      delete: 'Supprimer',
+      deleteAll: 'Tout supprimer',
+      confirmDelete: 'Supprimer cette série orpheline ?',
+      confirmDeleteAll: 'Supprimer toutes les séries orphelines ?',
+      files: 'fichier(s)',
     },
     logs: {
       title: 'Logs',
       clear: 'Effacer',
       refresh: 'Actualiser',
       noLogs: 'Aucun log',
+      show: 'Afficher les logs',
+      hide: 'Masquer les logs',
     },
     settings: {
-      tabs: { connections: '🔌 Connexions', paths: '📂 Chemins', series: '📺 Séries', automation: '⚙️ Automation', genres: '🎭 Genres', studios: '🎬 Studios', platforms: '📺 Plateformes', exclusions: '🚫 Exclusions' },
+      tabs: {
+        connections: 'Connexions', paths: 'Chemins', series: 'Séries', automation: 'Automation',
+        genres: 'Genres', studios: 'Studios', platforms: 'Plateformes', exclusions: 'Exclusions'
+      },
       save: 'Sauvegarder',
       saved: 'Sauvegardé !',
       saving: 'Sauvegarde…',
@@ -168,6 +441,7 @@ const T = {
       disableAll: 'Tout désactiver',
       onlyClassics: 'Classiques uniquement',
       runAllHardlinks: 'Recréer TOUS les hardlinks',
+      runAllHint: 'Lance la création de tous les hardlinks pour tous les films.',
       radarrUrl: 'URL Radarr',
       radarrKey: 'Clé API Radarr',
       tmdbKey: 'Clé API TMDB',
@@ -193,14 +467,11 @@ const T = {
       platformFolder: 'Dossier cible',
       exclusionType: 'Type',
       exclusionName: 'Nom',
-    },
-    statusBar: {
-      total: 'Films',
-      ok: 'OK',
-      missing: 'Manquants',
-      genres: 'Genres',
-      studios: 'Studios',
-      platforms: 'Plateformes',
+      noExclusions: 'Aucune exclusion',
+      mapGenre: 'Mappings genre → dossier',
+      mapStudio: 'Mappings studio → dossier',
+      mapPlatform: 'Mappings plateforme → dossier',
+      exclusionsHint: 'Films/genres/studios exclus du traitement',
     },
     common: {
       yes: 'Oui',
@@ -210,11 +481,51 @@ const T = {
       error: 'Erreur',
       success: 'Succès',
       loading: 'Chargement…',
+      running: 'En cours',
+      stopped: 'Arrêté',
+      lastRun: 'Dernier',
     }
   },
   en: {
     appTitle: 'Hardlinkerr',
-    tabs: { library: '🎬 Library', issues: '⚠️ Issues', series: '📁 Series', stats: '📊 Stats', logs: '📋 Logs', settings: '⚙️ Settings' },
+    nav: {
+      home: 'Home',
+      library: 'Movies',
+      health: 'Health',
+      stats: 'Stats',
+      settings: 'Config',
+    },
+    home: {
+      title: 'Overview',
+      subtitle: 'What needs your attention',
+      movies: 'Movies',
+      linked: 'Links OK',
+      missing: 'Missing',
+      orphans: 'Orphans',
+      duplicates: 'Duplicates',
+      wrongGenre: 'Wrong genre',
+      seriesOrphans: 'Orphan series',
+      viewFix: 'View / Fix',
+      viewMissing: 'View missing',
+      allGood: 'All good',
+      allGoodHint: 'No issues detected right now.',
+      refresh: 'Refresh',
+      scanDisk: 'Full scan',
+      openConfig: 'Open config',
+      configNeeded: 'Radarr is not configured',
+      configNeededHint: 'Set the URL and API key in Config.',
+      loadingHealth: 'Checking health…',
+    },
+    topbar: {
+      scan: 'Scan',
+      runAll: 'Create all hardlinks',
+      confirmRunAll: 'Recreate ALL hardlinks for every movie?',
+    },
+    health: {
+      title: 'Health',
+      movies: 'Movies',
+      series: 'Series',
+    },
     library: {
       search: 'Search movie…',
       allGenres: 'All genres',
@@ -249,16 +560,17 @@ const T = {
       size: 'Size',
       linkedCol: 'Linked',
       progress: 'Progress',
+      clickHint: 'Click « Compute stats » to start',
     },
     modal: {
-      genres: '🎭 Genres',
-      studios: '🎬 Studios',
-      platforms: '📺 Platforms',
-      createLinks: '🔗 Create hardlinks',
-      deleteMovie: '🗑 Delete movie',
-      ok: '✓ OK',
-      missing: '⚠ Missing',
-      delete: '🗑 Delete',
+      genres: 'Genres',
+      studios: 'Studios',
+      platforms: 'Platforms',
+      createLinks: 'Create hardlinks',
+      deleteMovie: 'Delete movie',
+      ok: 'OK',
+      missing: 'Missing',
+      delete: 'Delete',
       fileSize: 'Size',
       watchCount: 'Views',
       seen: 'Seen',
@@ -268,7 +580,7 @@ const T = {
       confirmHardlinkDel: 'Delete this hardlink?',
     },
     issues: {
-      title: 'Detected Issues',
+      title: 'Movie issues',
       duplicates: 'Duplicates',
       orphans: 'Orphans',
       wrongGenre: 'Wrong genre',
@@ -277,28 +589,39 @@ const T = {
       loading: 'Analyzing…',
       ignore: 'Ignore',
       fix: 'Fix',
-      delete: '🗑 Delete',
-      deleteAll: '🗑 Delete all',
-      deleteAllDuplicates: '🗑 Delete all duplicates',
-      deleteAllOrphans: '🗑 Delete all orphans',
-      deleteAllWrongGenre: '🗑 Delete all wrong genre',
-      confirmDeleteIssue: 'Delete this issue (irreversible action)?',
-      confirmDeleteMultiple: 'Delete these issues (irreversible action)?',
+      delete: 'Delete',
+      deleteAll: 'Delete all',
+      deleteAllDuplicates: 'Delete all duplicates',
+      deleteAllOrphans: 'Delete all orphans',
+      deleteAllWrongGenre: 'Delete all wrong genre',
+      confirmDeleteIssue: 'Delete this issue (irreversible)?',
+      confirmDeleteMultiple: 'Delete these issues (irreversible)?',
       deleteSuccess: 'Deletion successful',
+      ignored: 'Ignored items',
     },
     series: {
-      title: 'Orphan Series',
+      title: 'Orphan series',
       noSeries: 'No orphan series',
       refresh: 'Refresh',
+      delete: 'Delete',
+      deleteAll: 'Delete all',
+      confirmDelete: 'Delete this orphan series?',
+      confirmDeleteAll: 'Delete all orphan series?',
+      files: 'file(s)',
     },
     logs: {
       title: 'Logs',
       clear: 'Clear',
       refresh: 'Refresh',
       noLogs: 'No logs',
+      show: 'Show logs',
+      hide: 'Hide logs',
     },
     settings: {
-      tabs: { connections: '🔌 Connections', paths: '📂 Paths', series: '📺 Series', automation: '⚙️ Automation', genres: '🎭 Genres', studios: '🎬 Studios', platforms: '📺 Platforms', exclusions: '🚫 Exclusions' },
+      tabs: {
+        connections: 'Connections', paths: 'Paths', series: 'Series', automation: 'Automation',
+        genres: 'Genres', studios: 'Studios', platforms: 'Platforms', exclusions: 'Exclusions'
+      },
       save: 'Save',
       saved: 'Saved!',
       saving: 'Saving…',
@@ -308,6 +631,7 @@ const T = {
       disableAll: 'Disable all',
       onlyClassics: 'Classics only',
       runAllHardlinks: 'Recreate ALL hardlinks',
+      runAllHint: 'Creates hardlinks for every movie.',
       radarrUrl: 'Radarr URL',
       radarrKey: 'Radarr API Key',
       tmdbKey: 'TMDB API Key',
@@ -333,14 +657,11 @@ const T = {
       platformFolder: 'Target folder',
       exclusionType: 'Type',
       exclusionName: 'Name',
-    },
-    statusBar: {
-      total: 'Movies',
-      ok: 'OK',
-      missing: 'Missing',
-      genres: 'Genres',
-      studios: 'Studios',
-      platforms: 'Platforms',
+      noExclusions: 'No exclusions',
+      mapGenre: 'Genre → folder mappings',
+      mapStudio: 'Studio → folder mappings',
+      mapPlatform: 'Platform → folder mappings',
+      exclusionsHint: 'Movies/genres/studios excluded from processing',
     },
     common: {
       yes: 'Yes',
@@ -350,6 +671,9 @@ const T = {
       error: 'Error',
       success: 'Success',
       loading: 'Loading…',
+      running: 'Running',
+      stopped: 'Stopped',
+      lastRun: 'Last',
     }
   }
 };
@@ -380,16 +704,19 @@ function api(path, options = {}) {
   });
 }
 
+function movieLinkStats(movies) {
+  const allLinks = movies.flatMap(m => m.hardlinks || []);
+  const ok = allLinks.filter(h => h.exists).length;
+  const missing = allLinks.filter(h => !h.exists).length;
+  const missingMovies = movies.filter(m => (m.hardlinks || []).some(h => !h.exists)).length;
+  return { total: movies.length, ok, missing, missingMovies };
+}
+
 // ─── Confirm Dialog ───────────────────────────────────────────────────────────
 function ConfirmDialog({ message, onConfirm, onCancel, lang }) {
   const t = T[lang].common;
-
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        onCancel();
-      }
-    };
+    const handleKeyDown = (e) => { if (e.key === 'Escape') onCancel(); };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onCancel]);
@@ -399,15 +726,14 @@ function ConfirmDialog({ message, onConfirm, onCancel, lang }) {
       <div className="glass" style={{padding: 24, maxWidth: 380, width: '100%', textAlign: 'center'}}>
         <p id="confirm-msg" style={{marginBottom: 20, fontSize: 15}}>{message}</p>
         <div style={{display:'flex', gap: 10, justifyContent:'center'}}>
-          <button className="grad-btn" style={{padding:'8px 20px'}} onClick={onConfirm}>{t.confirm}</button>
-          <button autoFocus style={{padding:'8px 20px', background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'var(--text)', cursor:'pointer'}} onClick={onCancel}>{t.cancel}</button>
+          <button className="btn-primary" style={{padding:'8px 20px'}} onClick={onConfirm}>{t.confirm}</button>
+          <button autoFocus className="btn-ghost" style={{padding:'8px 20px'}} onClick={onCancel}>{t.cancel}</button>
         </div>
       </div>
     </div>
   );
 }
 
-// ─── Shared Components ────────────────────────────────────────────────────────
 function Spinner() {
   return (
     <svg className="animate-spin" viewBox="0 0 24 24" style={{width: 16, height: 16, fill: 'none', stroke: 'currentColor'}}>
@@ -417,47 +743,14 @@ function Spinner() {
   );
 }
 
-// ─── Toast ────────────────────────────────────────────────────────────────────
 function Toast({ toasts }) {
   return (
     <div style={{position:'fixed', bottom: 24, right: 24, zIndex: 300, display:'flex', flexDirection:'column', gap: 8}}
          aria-live="polite" aria-atomic="true">
       {toasts.map(t => (
         <div key={t.id} className="glass" role={t.type === 'error' ? 'alert' : 'status'}
-             style={{padding:'10px 16px', fontSize:13, borderLeft:`3px solid ${t.type==='error'?'#ef4444':t.type==='success'?'#22c55e':'#6366f1'}`, minWidth:220, maxWidth:340}}>
+             style={{padding:'10px 16px', fontSize:13, borderLeft:`3px solid ${t.type==='error'?'#ef4444':t.type==='success'?'#22c55e':'var(--accent)'}`, minWidth:220, maxWidth:340}}>
           {t.message}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// ─── Status Bar ───────────────────────────────────────────────────────────────
-function StatusBar({ movies, genres, studios, platforms, lang }) {
-  const t = T[lang].statusBar;
-  const total = movies.length;
-  const allLinks = movies.flatMap(m => m.hardlinks || []);
-  const ok = allLinks.filter(h => h.exists).length;
-  const missing = allLinks.filter(h => !h.exists).length;
-  const activeGenres = genres.length;
-  const activeStudios = studios.length;
-  const activePlatforms = platforms.length;
-
-  const items = [
-    { label: t.total, value: total, color: '#818cf8' },
-    { label: t.ok, value: ok, color: '#4ade80' },
-    { label: t.missing, value: missing, color: '#f87171' },
-    { label: t.genres, value: activeGenres, color: '#c084fc' },
-    { label: t.studios, value: activeStudios, color: '#2dd4bf' },
-    { label: t.platforms, value: activePlatforms, color: '#facc15' },
-  ];
-
-  return (
-    <div className="glass" style={{padding:'10px 20px', marginBottom:16, display:'flex', gap:24, flexWrap:'wrap', alignItems:'center'}}>
-      {items.map(item => (
-        <div key={item.label} style={{display:'flex', alignItems:'center', gap:8}}>
-          <span style={{fontSize:20, fontWeight:700, color:item.color}}>{item.value}</span>
-          <span style={{fontSize:12, color:'var(--muted)'}}>{item.label}</span>
         </div>
       ))}
     </div>
@@ -472,9 +765,7 @@ function MovieDetailModal({ movie, onClose, onRefresh, lang, addToast }) {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && !confirm) {
-        onClose();
-      }
+      if (e.key === 'Escape' && !confirm) onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -529,7 +820,8 @@ function MovieDetailModal({ movie, onClose, onRefresh, lang, addToast }) {
               }
               <button
                 onClick={() => setConfirm({ msg: t.confirmHardlinkDel, action: () => handleDeleteHardlink(link) })}
-                style={{background:'rgba(239,68,68,0.15)', border:'1px solid rgba(239,68,68,0.3)', color:'#f87171', padding:'3px 8px', borderRadius:6, fontSize:11, cursor:'pointer'}}
+                className="btn-danger"
+                style={{padding:'3px 8px', fontSize:11}}
               >{t.delete}</button>
             </div>
           </div>
@@ -541,23 +833,19 @@ function MovieDetailModal({ movie, onClose, onRefresh, lang, addToast }) {
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="modal-box" style={{padding:0}}>
-        <div style={{display:'flex', gap:0}}>
-          {/* Left: Poster */}
+        <div style={{display:'flex', gap:0, flexWrap:'wrap'}}>
           <div style={{width:200, flexShrink:0}}>
             <img src={movie.poster || 'https://via.placeholder.com/200x300?text=No+Poster'} alt={movie.title}
-              style={{width:'100%', height:'100%', objectFit:'cover', borderRadius:'16px 0 0 16px', display:'block', minHeight:300}} />
+              style={{width:'100%', height:'100%', objectFit:'cover', borderRadius:'14px 0 0 14px', display:'block', minHeight:300}} />
           </div>
-          {/* Right: Info */}
-          <div style={{flex:1, padding:24, overflowY:'auto'}}>
+          <div style={{flex:1, padding:24, overflowY:'auto', minWidth:240}}>
             <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:12}}>
               <div>
                 <h2 id="modal-title" style={{margin:'0 0 4px', fontSize:20, fontWeight:700}}>{movie.title}</h2>
                 <span style={{color:'var(--muted)', fontSize:14}}>{movie.folderName?.match(/\((\d{4})\)/)?.[1] || ''}</span>
               </div>
-              <button autoFocus onClick={onClose} style={{background:'rgba(255,255,255,0.07)', border:'none', color:'var(--muted)', padding:'4px 10px', borderRadius:6, cursor:'pointer', fontSize:13}}>{t.close}</button>
+              <button autoFocus onClick={onClose} className="btn-ghost" style={{padding:'4px 10px', fontSize:13}}>{t.close}</button>
             </div>
-
-            {/* Badges */}
             <div style={{display:'flex', flexWrap:'wrap', gap:4, marginBottom:12}}>
               {movie.jellystatEnabled && (
                 <span className={`badge ${movie.watchCount > 0 ? 'badge-green' : 'badge-gray'}`}>
@@ -568,14 +856,10 @@ function MovieDetailModal({ movie, onClose, onRefresh, lang, addToast }) {
               {movie.studio && <span className="badge badge-purple">{movie.studio}</span>}
               {(movie.platforms || []).map(p => <span key={p} className="badge badge-teal">{p}</span>)}
             </div>
-
-            {/* Meta */}
             <div style={{display:'flex', gap:16, marginBottom:16, fontSize:13, color:'var(--muted)'}}>
               {movie.fileSize > 0 && <span>{t.fileSize}: <strong style={{color:'var(--text)'}}>{formatBytes(movie.fileSize)}</strong></span>}
               {movie.watchCount > 0 && <span>{t.watchCount}: <strong style={{color:'var(--text)'}}>{movie.watchCount}</strong></span>}
             </div>
-
-            {/* Hardlinks */}
             <div style={{borderTop:'1px solid var(--border)', paddingTop:16}}>
               <HardlinkSection title={t.genres} links={genreLinks} />
               <HardlinkSection title={t.studios} links={studioLinks} />
@@ -584,15 +868,14 @@ function MovieDetailModal({ movie, onClose, onRefresh, lang, addToast }) {
                 <p style={{color:'var(--muted)', fontSize:13}}>Aucun hardlink configuré</p>
               )}
             </div>
-
-            {/* Action Buttons */}
             <div style={{display:'flex', gap:10, marginTop:16, borderTop:'1px solid var(--border)', paddingTop:16}}>
-              <button className="grad-btn" style={{padding:'8px 16px', fontSize:13, display:'inline-flex', alignItems:'center', gap:6}} onClick={handleCreateLinks} disabled={running}>
+              <button className="btn-primary" style={{padding:'8px 16px', fontSize:13, display:'inline-flex', alignItems:'center', gap:6}} onClick={handleCreateLinks} disabled={running}>
                 {running && <Spinner />} {t.createLinks}
               </button>
               <button
                 onClick={() => setConfirm({ msg: t.confirmDelete, action: handleDeleteMovie })}
-                style={{padding:'8px 16px', fontSize:13, background:'rgba(239,68,68,0.15)', border:'1px solid rgba(239,68,68,0.3)', color:'#f87171', borderRadius:8, cursor:'pointer'}}
+                className="btn-danger"
+                style={{padding:'8px 16px', fontSize:13}}
               >{t.deleteMovie}</button>
             </div>
           </div>
@@ -603,22 +886,16 @@ function MovieDetailModal({ movie, onClose, onRefresh, lang, addToast }) {
   );
 }
 
-
-// ─── ⚡ Bolt Optimization: MovieCard Component ─────────────────────────────────
-// Extracted out of LibraryTab into a React.memo component to prevent O(N) DOM re-renders
-// when toggling selection for a single movie.
 const MovieCard = React.memo(({ movie, isSelected, status, toggleSelect, setDetailMovie, lang }) => {
   return (
-    <div className="movie-card" style={{border: isSelected ? '2px solid #6366f1' : '2px solid transparent'}}
+    <div className="movie-card" style={{border: isSelected ? '2px solid var(--accent)' : '2px solid transparent'}}
       tabIndex={0} role="button"
       onClick={() => setDetailMovie(movie)}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetailMovie(movie); } }}
     >
-      {/* Checkbox overlay */}
       <label className="checkbox-overlay" onClick={e => e.stopPropagation()}>
-        <input type="checkbox" aria-label={`Sélectionner ${movie.title}`} checked={isSelected} onChange={() => toggleSelect(movie.path)} style={{width:16, height:16, cursor:'pointer', accentColor:'#6366f1'}} />
+        <input type="checkbox" aria-label={`Sélectionner ${movie.title}`} checked={isSelected} onChange={() => toggleSelect(movie.path)} style={{width:16, height:16, cursor:'pointer', accentColor:'var(--accent)'}} />
       </label>
-      {/* Status dot */}
       <div style={{position:'absolute', top:6, right:6, zIndex:10}}>
         <span className="status-dot" style={{background: status==='ok'?'#22c55e':status==='partial'?'#eab308':status==='missing'?'#ef4444':'#64748b'}}></span>
       </div>
@@ -640,17 +917,98 @@ const MovieCard = React.memo(({ movie, isSelected, status, toggleSelect, setDeta
   );
 });
 
+// ─── Home Tab ─────────────────────────────────────────────────────────────────
+function HomeTab({ movies, healthCounts, healthLoading, configOk, onNavigate, onRefresh, onScan, lang }) {
+  const t = T[lang].home;
+  const stats = movieLinkStats(movies);
+  const problems =
+    (healthCounts.orphans || 0) +
+    (healthCounts.duplicates || 0) +
+    (healthCounts.wrongGenre || 0) +
+    (healthCounts.series || 0) +
+    stats.missingMovies;
+
+  const cards = [
+    { key: 'missing', value: stats.missingMovies, label: t.missing, color: '#f87171', cta: t.viewMissing, action: () => onNavigate('library', { missingOnly: true }) },
+    { key: 'orphans', value: healthCounts.orphans || 0, label: t.orphans, color: '#facc15', cta: t.viewFix, action: () => onNavigate('health', { sub: 'movies', filter: 'orphan' }) },
+    { key: 'duplicates', value: healthCounts.duplicates || 0, label: t.duplicates, color: '#f87171', cta: t.viewFix, action: () => onNavigate('health', { sub: 'movies', filter: 'duplicate' }) },
+    { key: 'wrong', value: healthCounts.wrongGenre || 0, label: t.wrongGenre, color: '#7dd3fc', cta: t.viewFix, action: () => onNavigate('health', { sub: 'movies', filter: 'wrong_genre' }) },
+    { key: 'series', value: healthCounts.series || 0, label: t.seriesOrphans, color: '#facc15', cta: t.viewFix, action: () => onNavigate('health', { sub: 'series' }) },
+  ];
+
+  return (
+    <div>
+      <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:12, marginBottom:20, flexWrap:'wrap'}}>
+        <div>
+          <h2 style={{margin:'0 0 4px', fontSize:22, fontWeight:700}}>{t.title}</h2>
+          <p style={{margin:0, fontSize:14, color:'var(--muted)'}}>{t.subtitle}</p>
+        </div>
+        <div style={{display:'flex', gap:8, flexWrap:'wrap'}}>
+          <button className="btn-ghost" style={{padding:'8px 14px', fontSize:13, display:'inline-flex', alignItems:'center', gap:6}} onClick={onRefresh}>
+            {t.refresh}
+          </button>
+          <button className="btn-primary" style={{padding:'8px 14px', fontSize:13}} onClick={onScan}>{t.scanDisk}</button>
+        </div>
+      </div>
+
+      {!configOk && (
+        <div className="glass" style={{padding:16, marginBottom:16, borderColor:'rgba(250,204,21,0.35)'}}>
+          <div style={{fontWeight:600, marginBottom:4}}>{t.configNeeded}</div>
+          <div style={{fontSize:13, color:'var(--muted)', marginBottom:12}}>{t.configNeededHint}</div>
+          <button className="btn-primary" style={{padding:'7px 14px', fontSize:13}} onClick={() => onNavigate('settings')}>{t.openConfig}</button>
+        </div>
+      )}
+
+      <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(140px, 1fr))', gap:12, marginBottom:20}}>
+        <div className="glass" style={{padding:18}}>
+          <div style={{fontSize:28, fontWeight:700, color:'var(--accent)'}}>{stats.total}</div>
+          <div style={{fontSize:13, color:'var(--muted)', marginTop:4}}>{t.movies}</div>
+        </div>
+        <div className="glass" style={{padding:18}}>
+          <div style={{fontSize:28, fontWeight:700, color:'#4ade80'}}>{stats.ok}</div>
+          <div style={{fontSize:13, color:'var(--muted)', marginTop:4}}>{t.linked}</div>
+        </div>
+      </div>
+
+      {healthLoading ? (
+        <div style={{textAlign:'center', padding:32, color:'var(--muted)', display:'flex', alignItems:'center', justifyContent:'center', gap:8}}>
+          <Spinner /> {t.loadingHealth}
+        </div>
+      ) : problems === 0 ? (
+        <div className="glass" style={{padding:36, textAlign:'center'}}>
+          <div style={{fontSize:18, fontWeight:600, color:'#4ade80', marginBottom:6}}>{t.allGood}</div>
+          <div style={{fontSize:13, color:'var(--muted)'}}>{t.allGoodHint}</div>
+        </div>
+      ) : (
+        <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(180px, 1fr))', gap:12}}>
+          {cards.filter(c => c.value > 0).map(card => (
+            <button key={card.key} type="button" className="stat-card" onClick={card.action}>
+              <div className="value" style={{color: card.color}}>{card.value}</div>
+              <div className="label">{card.label}</div>
+              <div className="cta">{card.cta} →</div>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Library Tab ──────────────────────────────────────────────────────────────
-function LibraryTab({ movies, genres, studios, platforms, loading, onRefresh, lang, addToast }) {
+function LibraryTab({ movies, genres, studios, platforms, loading, onRefresh, lang, addToast, initialMissingOnly }) {
   const t = T[lang].library;
   const [search, setSearch] = useState('');
   const [filterGenre, setFilterGenre] = useState('');
   const [filterStudio, setFilterStudio] = useState('');
   const [filterPlatform, setFilterPlatform] = useState('');
-  const [missingOnly, setMissingOnly] = useState(false);
+  const [missingOnly, setMissingOnly] = useState(!!initialMissingOnly);
   const [selected, setSelected] = useState(new Set());
   const [detailMovie, setDetailMovie] = useState(null);
   const [running, setRunning] = useState(false);
+
+  useEffect(() => {
+    setMissingOnly(!!initialMissingOnly);
+  }, [initialMissingOnly]);
 
   const filtered = useMemo(() => {
     const searchLower = search ? search.toLowerCase() : '';
@@ -695,9 +1053,7 @@ function LibraryTab({ movies, genres, studios, platforms, loading, onRefresh, la
     try {
       addToast({ message: 'Lancement du scan complet du disque...', type: 'info' });
       const success = await onRefresh(true);
-      if (success !== false) {
-        addToast({ message: 'Scan complet terminé', type: 'success' });
-      }
+      if (success !== false) addToast({ message: 'Scan complet terminé', type: 'success' });
     } catch(e) { addToast({ message: 'Erreur: ' + e.message, type: 'error' }); }
     setRunning(false);
   }
@@ -710,10 +1066,11 @@ function LibraryTab({ movies, genres, studios, platforms, loading, onRefresh, la
     return 'missing';
   }
 
+  const hasFilters = search || filterGenre || filterStudio || filterPlatform || missingOnly;
+
   return (
     <div>
-      {/* Filters */}
-      <div style={{display:'flex', gap:10, marginBottom:16, flexWrap:'wrap', alignItems:'center'}}>
+      <div style={{display:'flex', gap:10, marginBottom:12, flexWrap:'wrap', alignItems:'center'}}>
         <input type="search" aria-label={t.search} value={search} onChange={e => setSearch(e.target.value)} placeholder={t.search} style={{flex:'1 1 200px', minWidth:140}} />
         <select aria-label={t.allGenres} value={filterGenre} onChange={e => setFilterGenre(e.target.value)} style={{minWidth:130}}>
           <option value="">{t.allGenres}</option>
@@ -727,77 +1084,64 @@ function LibraryTab({ movies, genres, studios, platforms, loading, onRefresh, la
           <option value="">{t.allPlatforms}</option>
           {platforms.map(p => <option key={p.name||p} value={p.name||p}>{p.name||p}</option>)}
         </select>
-        <label style={{display:'flex', alignItems:'center', gap:6, fontSize:13, cursor:'pointer', color: missingOnly ? '#818cf8' : 'var(--muted)'}}>
-          <input type="checkbox" checked={missingOnly} onChange={e => setMissingOnly(e.target.checked)} style={{width:14, height:14}} />
+        <label style={{display:'flex', alignItems:'center', gap:6, fontSize:13, cursor:'pointer', color: missingOnly ? 'var(--accent)' : 'var(--muted)'}}>
+          <input type="checkbox" checked={missingOnly} onChange={e => setMissingOnly(e.target.checked)} style={{width:14, height:14, accentColor:'var(--accent)'}} />
           {t.missingOnly}
         </label>
       </div>
 
-      {/* Toolbar */}
       <div style={{display:'flex', gap:10, marginBottom:16, alignItems:'center', flexWrap:'wrap'}}>
-        <button onClick={selectAll} style={{padding:'6px 12px', fontSize:12, background:'rgba(255,255,255,0.06)', border:'1px solid var(--border)', borderRadius:6, color:'var(--text)', cursor:'pointer'}}>{t.selectAll}</button>
-        <button onClick={deselectAll} style={{padding:'6px 12px', fontSize:12, background:'rgba(255,255,255,0.06)', border:'1px solid var(--border)', borderRadius:6, color:'var(--text)', cursor:'pointer'}}>{t.deselectAll}</button>
+        <button onClick={selectAll} className="btn-ghost" style={{padding:'6px 12px', fontSize:12}}>{t.selectAll}</button>
+        <button onClick={deselectAll} className="btn-ghost" style={{padding:'6px 12px', fontSize:12}}>{t.deselectAll}</button>
         {selected.size > 0 && (
-          <span style={{fontSize:13, color:'#818cf8'}}>{selected.size} {t.selected}</span>
+          <span style={{fontSize:13, color:'var(--accent)'}}>{selected.size} {t.selected}</span>
         )}
         <div style={{marginLeft:'auto', display:'flex', gap:8}}>
-          <button className="grad-btn" style={{padding:'7px 14px', fontSize:13, display:'inline-flex', alignItems:'center', gap:6}} onClick={handleCreateLinks} disabled={!selected.size || running}>
+          <button className="btn-primary" style={{padding:'7px 14px', fontSize:13, display:'inline-flex', alignItems:'center', gap:6}} onClick={handleCreateLinks} disabled={!selected.size || running}>
             {running && <Spinner />} {t.createLinks}
           </button>
-          <button onClick={handleScanDisk} disabled={running} style={{padding:'7px 14px', fontSize:13, background:'rgba(255,255,255,0.07)', border:'1px solid var(--border)', borderRadius:8, color:'var(--text)', cursor:'pointer', display:'inline-flex', alignItems:'center', gap:6}}>
+          <button onClick={handleScanDisk} disabled={running} className="btn-ghost" style={{padding:'7px 14px', fontSize:13, display:'inline-flex', alignItems:'center', gap:6}}>
             {running && <Spinner />} {t.scanDisk}
           </button>
         </div>
       </div>
 
-      {/* Grid */}
       {loading ? (
         <div style={{textAlign:'center', padding:60, color:'var(--muted)'}}>{t.loading}</div>
       ) : !filtered.length ? (
-        <div style={{textAlign:'center', padding:60, color:'var(--muted)', background:'rgba(255,255,255,0.02)', borderRadius:12, border:'1px dashed var(--border)'}}>
-          <div style={{fontSize:48, marginBottom:16, opacity:0.5}}>🎬</div>
+        <div className="glass" style={{textAlign:'center', padding:60, color:'var(--muted)', borderStyle:'dashed'}}>
           <div style={{marginBottom:8, fontSize:16, fontWeight:500, color:'var(--text)'}}>
-            {(search || filterGenre || filterStudio || filterPlatform || missingOnly) ? t.noResultsFilters : t.noMovies}
+            {hasFilters ? t.noResultsFilters : t.noMovies}
           </div>
           <div style={{marginBottom:24, fontSize:13}}>
-            {(search || filterGenre || filterStudio || filterPlatform || missingOnly) ? t.tryChangeFilters : t.addMoviesOrScan}
+            {hasFilters ? t.tryChangeFilters : t.addMoviesOrScan}
           </div>
-          {(search || filterGenre || filterStudio || filterPlatform || missingOnly) ? (
-            <button onClick={() => { setSearch(''); setFilterGenre(''); setFilterStudio(''); setFilterPlatform(''); setMissingOnly(false); }} className="grad-btn" style={{padding:'8px 16px', fontSize:14}}>{t.clearFilters}</button>
+          {hasFilters ? (
+            <button onClick={() => { setSearch(''); setFilterGenre(''); setFilterStudio(''); setFilterPlatform(''); setMissingOnly(false); }} className="btn-primary" style={{padding:'8px 16px', fontSize:14}}>{t.clearFilters}</button>
           ) : (
-            <button onClick={handleScanDisk} disabled={running} className="grad-btn" style={{padding:'8px 16px', fontSize:14, display:'inline-flex', alignItems:'center', gap:6}}>
+            <button onClick={handleScanDisk} disabled={running} className="btn-primary" style={{padding:'8px 16px', fontSize:14, display:'inline-flex', alignItems:'center', gap:6}}>
               {running && <Spinner />} {t.scanDisk}
             </button>
           )}
         </div>
       ) : (
         <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(130px, 1fr))', gap:10}}>
-          {filtered.map(movie => {
-            const status = getCardStatus(movie);
-            const isSelected = selected.has(movie.path);
-            return (
-              <MovieCard
-                key={movie.path}
-                movie={movie}
-                isSelected={isSelected}
-                status={status}
-                toggleSelect={toggleSelect}
-                setDetailMovie={setDetailMovie}
-                lang={lang}
-              />
-            );
-          })}
+          {filtered.map(movie => (
+            <MovieCard
+              key={movie.path}
+              movie={movie}
+              isSelected={selected.has(movie.path)}
+              status={getCardStatus(movie)}
+              toggleSelect={toggleSelect}
+              setDetailMovie={setDetailMovie}
+              lang={lang}
+            />
+          ))}
         </div>
       )}
 
       {detailMovie && (
-        <MovieDetailModal
-          movie={detailMovie}
-          onClose={() => setDetailMovie(null)}
-          onRefresh={onRefresh}
-          lang={lang}
-          addToast={addToast}
-        />
+        <MovieDetailModal movie={detailMovie} onClose={() => setDetailMovie(null)} onRefresh={onRefresh} lang={lang} addToast={addToast} />
       )}
     </div>
   );
@@ -820,7 +1164,6 @@ function StatsTab({ lang, addToast }) {
 
   function BreakdownTable({ data, title }) {
     if (!data || !data.length) return null;
-    const maxCount = Math.max(...data.map(r => r.count || 0), 1);
     return (
       <div className="glass" style={{padding:20, marginBottom:16}}>
         <h3 style={{margin:'0 0 14px', fontSize:15, fontWeight:600}}>{title}</h3>
@@ -864,18 +1207,17 @@ function StatsTab({ lang, addToast }) {
     <div>
       <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20}}>
         <h2 style={{margin:0, fontSize:18}}>{t.title}</h2>
-        <button className="grad-btn" style={{padding:'8px 18px', fontSize:13, display:'inline-flex', alignItems:'center', gap:6}} onClick={fetchStats} disabled={loading}>
+        <button className="btn-primary" style={{padding:'8px 18px', fontSize:13, display:'inline-flex', alignItems:'center', gap:6}} onClick={fetchStats} disabled={loading}>
           {loading && <Spinner />} {t.fetch}
         </button>
       </div>
 
       {stats && (
         <>
-          {/* Summary Cards */}
           <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(160px, 1fr))', gap:12, marginBottom:24}}>
             {[
-              { label: t.totalMovies, value: stats.total, color: '#818cf8' },
-              { label: t.totalSize, value: formatBytes(stats.totalSize), color: '#c084fc' },
+              { label: t.totalMovies, value: stats.total, color: 'var(--accent)' },
+              { label: t.totalSize, value: formatBytes(stats.totalSize), color: '#7dd3fc' },
               { label: t.linked, value: stats.linked, color: '#4ade80' },
               { label: t.missing, value: stats.missing, color: '#f87171' },
             ].map(card => (
@@ -885,7 +1227,6 @@ function StatsTab({ lang, addToast }) {
               </div>
             ))}
           </div>
-
           <BreakdownTable data={stats.byGenre} title={t.byGenre} />
           <BreakdownTable data={stats.byStudio} title={t.byStudio} />
           <BreakdownTable data={stats.byPlatform} title={t.byPlatform} />
@@ -893,24 +1234,33 @@ function StatsTab({ lang, addToast }) {
       )}
 
       {!stats && !loading && (
-        <div className="glass" style={{padding:40, textAlign:'center', color:'var(--muted)'}}>
-          Cliquez sur "{t.fetch}" pour calculer les statistiques
-        </div>
+        <div className="glass" style={{padding:40, textAlign:'center', color:'var(--muted)'}}>{t.clickHint}</div>
       )}
     </div>
   );
 }
 
-// ─── Issues Tab ───────────────────────────────────────────────────────────────
-function IssuesTab({ lang, addToast }) {
-  const t = T[lang].issues;
+// ─── Health Tab (Issues + Series) ─────────────────────────────────────────────
+function HealthTab({ lang, addToast, initialSub, initialFilter, onCountsChange }) {
+  const th = T[lang].health;
+  const ti = T[lang].issues;
+  const ts = T[lang].series;
+  const [sub, setSub] = useState(initialSub || 'movies');
+  const [filterType, setFilterType] = useState(initialFilter || null);
   const [issues, setIssues] = useState(null);
+  const [series, setSeries] = useState([]);
   const [loading, setLoading] = useState(false);
   const [ignored, setIgnored] = useState([]);
 
   useEffect(() => {
+    if (initialSub) setSub(initialSub);
+    if (initialFilter) setFilterType(initialFilter);
+  }, [initialSub, initialFilter]);
+
+  useEffect(() => {
     fetchIgnored();
     fetchIssues();
+    fetchSeries();
   }, []);
 
   async function fetchIgnored() {
@@ -919,9 +1269,7 @@ function IssuesTab({ lang, addToast }) {
       if (data && !Array.isArray(data)) {
         const flat = [];
         Object.keys(data).forEach(key => {
-          (data[key] || []).forEach(name => {
-            flat.push({ type: key, name });
-          });
+          (data[key] || []).forEach(name => flat.push({ type: key, name }));
         });
         setIgnored(flat);
       } else {
@@ -935,8 +1283,29 @@ function IssuesTab({ lang, addToast }) {
     try {
       const data = await api('/api/duplicates');
       setIssues(data);
+      notifyCounts(data, series);
     } catch(e) { addToast({ message: 'Erreur: ' + e.message, type: 'error' }); }
     setLoading(false);
+  }
+
+  async function fetchSeries() {
+    try {
+      const data = await api('/api/series-issues');
+      const list = data || [];
+      setSeries(list);
+      notifyCounts(issues, list);
+    } catch(e) { addToast({ message: 'Erreur: ' + e.message, type: 'error' }); }
+  }
+
+  function notifyCounts(iss, ser) {
+    if (!onCountsChange) return;
+    const all = Array.isArray(iss) ? iss : [];
+    onCountsChange({
+      orphans: all.filter(i => i.type === 'orphan').length,
+      duplicates: all.filter(i => i.type === 'duplicate').length,
+      wrongGenre: all.filter(i => i.type === 'wrong_genre').length,
+      series: Array.isArray(ser) ? ser.length : 0,
+    });
   }
 
   async function ignoreItem(type, name) {
@@ -958,169 +1327,193 @@ function IssuesTab({ lang, addToast }) {
 
   async function handleDeleteIssues(issuesList) {
     if (!issuesList || !issuesList.length) return;
-    const isMultiple = issuesList.length > 1;
-    if (!window.confirm(isMultiple ? t.confirmDeleteMultiple : t.confirmDeleteIssue)) return;
-
+    if (!window.confirm(issuesList.length > 1 ? ti.confirmDeleteMultiple : ti.confirmDeleteIssue)) return;
     setLoading(true);
     try {
-      const body = { issues: issuesList };
-      const res = await api('/api/delete-issues', { method: 'POST', body });
-      if (res && res.deleted > 0) {
-        addToast({ message: `${t.deleteSuccess} (${res.deleted})`, type: 'success' });
-      }
-      fetchIssues();
+      const res = await api('/api/delete-issues', { method: 'POST', body: { issues: issuesList } });
+      if (res && res.deleted > 0) addToast({ message: `${ti.deleteSuccess} (${res.deleted})`, type: 'success' });
+      await fetchIssues();
     } catch (e) {
       addToast({ message: 'Erreur: ' + e.message, type: 'error' });
       setLoading(false);
     }
   }
 
+  async function handleDeleteSeries(items) {
+    if (!items || !items.length) return;
+    if (!window.confirm(items.length > 1 ? ts.confirmDeleteAll : ts.confirmDelete)) return;
+    try {
+      if (items.length === series.length) {
+        await api('/api/delete-all-series', { method: 'POST' });
+      } else {
+        for (const s of items) {
+          await api('/api/delete-series', { method: 'POST', body: { path: s.path, name: s.series || s.sonarrTitle } });
+        }
+      }
+      addToast({ message: ti.deleteSuccess, type: 'success' });
+      fetchSeries();
+    } catch(e) { addToast({ message: 'Erreur: ' + e.message, type: 'error' }); }
+  }
+
   const allIssues = Array.isArray(issues) ? issues.map(i => ({ ...i, issueType: i.type || 'unknown' })) : [];
   const duplicatesIssues = allIssues.filter(i => i.issueType === 'duplicate');
   const orphansIssues = allIssues.filter(i => i.issueType === 'orphan');
   const wrongGenreIssues = allIssues.filter(i => i.issueType === 'wrong_genre');
+  const visibleIssues = filterType ? allIssues.filter(i => i.issueType === filterType) : allIssues;
 
-  return (
-    <div>
-      <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20}}>
-        <h2 style={{margin:0, fontSize:18}}>{t.title}</h2>
-        <div style={{display:'flex', gap:10}}>
-          {allIssues.length > 0 && (
-            <button onClick={() => handleDeleteIssues(allIssues)} disabled={loading} style={{padding:'7px 14px', fontSize:13, background:'#ef4444', border:'none', borderRadius:8, color:'white', cursor:'pointer', fontWeight:600}}>
-              {t.deleteAll}
-            </button>
-          )}
-          <button onClick={fetchIssues} disabled={loading} style={{padding:'7px 14px', fontSize:13, background:'rgba(255,255,255,0.07)', border:'1px solid var(--border)', borderRadius:8, color:'var(--text)', cursor:'pointer', display:'inline-flex', alignItems:'center', gap:6}}>
-            {loading && <Spinner />} {t.refresh}
+  function renderIssueSection(title, list, badgeClass) {
+    if (!list.length) return null;
+    return (
+      <div style={{marginBottom:20}}>
+        <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10}}>
+          <h3 style={{margin:0, fontSize:14, fontWeight:600}}>
+            <span className={`badge ${badgeClass}`} style={{marginRight:8}}>{title}</span>
+            {list.length}
+          </h3>
+          <button onClick={() => handleDeleteIssues(list)} className="btn-danger" style={{padding:'4px 10px', fontSize:12}}>
+            {ti.delete} ({list.length})
           </button>
         </div>
-      </div>
-
-      {/* Category Actions */}
-      {!loading && allIssues.length > 0 && (
-        <div style={{display:'flex', flexWrap:'wrap', gap:10, marginBottom:20}}>
-          {duplicatesIssues.length > 0 && (
-            <button onClick={() => handleDeleteIssues(duplicatesIssues)} style={{padding:'5px 12px', fontSize:12, background:'rgba(239,68,68,0.2)', border:'1px solid #ef4444', borderRadius:6, color:'white', cursor:'pointer'}}>
-              {t.deleteAllDuplicates} ({duplicatesIssues.length})
-            </button>
-          )}
-          {orphansIssues.length > 0 && (
-            <button onClick={() => handleDeleteIssues(orphansIssues)} style={{padding:'5px 12px', fontSize:12, background:'rgba(234,179,8,0.2)', border:'1px solid #eab308', borderRadius:6, color:'white', cursor:'pointer'}}>
-              {t.deleteAllOrphans} ({orphansIssues.length})
-            </button>
-          )}
-          {wrongGenreIssues.length > 0 && (
-            <button onClick={() => handleDeleteIssues(wrongGenreIssues)} style={{padding:'5px 12px', fontSize:12, background:'rgba(59,130,246,0.2)', border:'1px solid #3b82f6', borderRadius:6, color:'white', cursor:'pointer'}}>
-              {t.deleteAllWrongGenre} ({wrongGenreIssues.length})
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Ignored list */}
-      {ignored.length > 0 && (
-        <div className="glass" style={{padding:16, marginBottom:16}}>
-          <h3 style={{margin:'0 0 10px', fontSize:14, color:'var(--muted)'}}>Éléments ignorés ({ignored.length})</h3>
-          <div style={{display:'flex', flexWrap:'wrap', gap:6}}>
-            {ignored.map((item, i) => (
-              <div key={i} style={{display:'flex', alignItems:'center', gap:6, background:'rgba(255,255,255,0.05)', padding:'4px 10px', borderRadius:6, fontSize:12}}>
-                <span className="badge badge-gray" style={{fontSize:10}}>{item.type}</span>
-                <span>{item.name}</span>
-                <button onClick={() => unignoreItem(item.type, item.name)} aria-label="Réactiver cet élément" title="Réactiver" style={{background:'none', border:'none', color:'#f87171', cursor:'pointer', fontSize:14, lineHeight:1}}>×</button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {loading ? (
-        <div style={{textAlign:'center', padding:40, color:'var(--muted)'}}>{t.loading}</div>
-      ) : !allIssues.length ? (
-        <div className="glass" style={{padding:40, textAlign:'center', color:'var(--muted)'}}>{t.noIssues}</div>
-      ) : (
         <div style={{display:'flex', flexDirection:'column', gap:8}}>
-          {allIssues.map((issue, i) => (
+          {list.map((issue, i) => (
             <div key={i} className="glass" style={{padding:14, display:'flex', alignItems:'center', justifyContent:'space-between', gap:12}}>
-              <div style={{display:'flex', flexDirection:'column', gap:4}}>
-                <div style={{display:'flex', alignItems:'center', gap:10}}>
-                  <span className={`badge ${issue.issueType==='duplicate'?'badge-red':issue.issueType==='orphan'?'badge-yellow':'badge-blue'}`} style={{fontSize:10}}>
-                    {issue.issueType==='duplicate'?t.duplicates:issue.issueType==='orphan'?t.orphans:t.wrongGenre}
-                  </span>
-                  <span style={{fontSize:13, fontWeight:600}}>{issue.title || issue.path || issue.name || JSON.stringify(issue)}</span>
+              <div style={{display:'flex', flexDirection:'column', gap:4, minWidth:0}}>
+                <div style={{display:'flex', alignItems:'center', gap:10, flexWrap:'wrap'}}>
+                  <span style={{fontSize:13, fontWeight:600}}>{issue.title || issue.path || issue.name}</span>
                   {issue.reason && <span style={{fontSize:12, color:'var(--muted)', fontStyle:'italic'}}>{issue.reason}</span>}
                 </div>
-                {issue.path && <span style={{fontSize:11, color:'var(--muted)', marginTop:2}}>{issue.path}</span>}
+                {issue.path && <span style={{fontSize:11, color:'var(--muted)', wordBreak:'break-all'}}>{issue.path}</span>}
               </div>
-              <div style={{display:'flex', gap:8}}>
-                <button onClick={() => ignoreItem(issue.issueType, issue.title||issue.name||issue.path)}
-                  style={{padding:'4px 10px', fontSize:12, background:'rgba(255,255,255,0.06)', border:'1px solid var(--border)', borderRadius:6, color:'var(--muted)', cursor:'pointer', whiteSpace:'nowrap'}}>
-                  {t.ignore}
-                </button>
-                <button onClick={() => handleDeleteIssues([{ type: issue.issueType, path: issue.path }])}
-                  style={{padding:'4px 10px', fontSize:12, background:'rgba(239,68,68,0.1)', border:'1px solid #ef4444', borderRadius:6, color:'#ef4444', cursor:'pointer', whiteSpace:'nowrap'}}>
-                  {t.delete}
-                </button>
+              <div style={{display:'flex', gap:8, flexShrink:0}}>
+                <button onClick={() => ignoreItem(issue.issueType, issue.title||issue.name||issue.path)} className="btn-ghost" style={{padding:'4px 10px', fontSize:12}}>{ti.ignore}</button>
+                <button onClick={() => handleDeleteIssues([{ type: issue.issueType, path: issue.path }])} className="btn-danger" style={{padding:'4px 10px', fontSize:12}}>{ti.delete}</button>
               </div>
             </div>
           ))}
         </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Series Tab ───────────────────────────────────────────────────────────────
-function SeriesTab({ lang, addToast }) {
-  const t = T[lang].series;
-  const [series, setSeries] = useState([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => { fetchSeries(); }, []);
-
-  async function fetchSeries() {
-    setLoading(true);
-    try {
-      const data = await api('/api/series-issues');
-      setSeries(data || []);
-    } catch(e) { addToast({ message: 'Erreur: ' + e.message, type: 'error' }); }
-    setLoading(false);
+      </div>
+    );
   }
 
   return (
     <div>
-      <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20}}>
-        <h2 style={{margin:0, fontSize:18}}>{t.title}</h2>
-        <button onClick={fetchSeries} disabled={loading} style={{padding:'7px 14px', fontSize:13, background:'rgba(255,255,255,0.07)', border:'1px solid var(--border)', borderRadius:8, color:'var(--text)', cursor:'pointer', display:'inline-flex', alignItems:'center', gap:6}}>
-          {loading && <Spinner />} {t.refresh}
-        </button>
+      <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16, flexWrap:'wrap', gap:10}}>
+        <h2 style={{margin:0, fontSize:18}}>{th.title}</h2>
+        <div style={{display:'flex', gap:6}}>
+          <button className={`tab-btn ${sub==='movies'?'active':''}`} onClick={() => { setSub('movies'); setFilterType(null); }}>{th.movies}</button>
+          <button className={`tab-btn ${sub==='series'?'active':''}`} onClick={() => setSub('series')}>{th.series}</button>
+        </div>
       </div>
-      {loading ? (
-        <div style={{textAlign:'center', padding:40, color:'var(--muted)'}}>{T[lang].common.loading}</div>
-      ) : !series.length ? (
-        <div className="glass" style={{padding:40, textAlign:'center', color:'var(--muted)'}}>{t.noSeries}</div>
-      ) : (
-        <div style={{display:'flex', flexDirection:'column', gap:6}}>
-          {series.map((s, i) => (
-            <div key={i} className="glass" style={{padding:14}}>
-              <div style={{fontSize:14, fontWeight:500}}>{s.title || s.name || s.path}</div>
-              {s.path && <div style={{fontSize:12, color:'var(--muted)', marginTop:2}}>{s.path}</div>}
-              {s.details && <div style={{fontSize:12, color:'#facc15', marginTop:4}}>{s.details}</div>}
+
+      {sub === 'movies' && (
+        <div>
+          <div style={{display:'flex', justifyContent:'flex-end', gap:10, marginBottom:16, flexWrap:'wrap'}}>
+            {allIssues.length > 0 && (
+              <button onClick={() => handleDeleteIssues(allIssues)} disabled={loading} className="btn-danger" style={{padding:'7px 14px', fontSize:13, fontWeight:600}}>{ti.deleteAll}</button>
+            )}
+            <button onClick={fetchIssues} disabled={loading} className="btn-ghost" style={{padding:'7px 14px', fontSize:13, display:'inline-flex', alignItems:'center', gap:6}}>
+              {loading && <Spinner />} {ti.refresh}
+            </button>
+          </div>
+
+          {!loading && allIssues.length > 0 && (
+            <div style={{display:'flex', flexWrap:'wrap', gap:8, marginBottom:16}}>
+              {[
+                { key: null, label: 'Tous', count: allIssues.length },
+                { key: 'orphan', label: ti.orphans, count: orphansIssues.length },
+                { key: 'duplicate', label: ti.duplicates, count: duplicatesIssues.length },
+                { key: 'wrong_genre', label: ti.wrongGenre, count: wrongGenreIssues.length },
+              ].filter(f => f.key === null || f.count > 0).map(f => (
+                <button key={String(f.key)} className={`tab-btn ${filterType===f.key?'active':''}`} onClick={() => setFilterType(f.key)} style={{fontSize:12}}>
+                  {f.label} ({f.count})
+                </button>
+              ))}
             </div>
-          ))}
+          )}
+
+          {ignored.length > 0 && (
+            <div className="glass" style={{padding:16, marginBottom:16}}>
+              <h3 style={{margin:'0 0 10px', fontSize:14, color:'var(--muted)'}}>{ti.ignored} ({ignored.length})</h3>
+              <div style={{display:'flex', flexWrap:'wrap', gap:6}}>
+                {ignored.map((item, i) => (
+                  <div key={i} style={{display:'flex', alignItems:'center', gap:6, background:'rgba(255,255,255,0.05)', padding:'4px 10px', borderRadius:6, fontSize:12}}>
+                    <span className="badge badge-gray" style={{fontSize:10}}>{item.type}</span>
+                    <span>{item.name}</span>
+                    <button onClick={() => unignoreItem(item.type, item.name)} aria-label="Réactiver" style={{background:'none', border:'none', color:'#f87171', cursor:'pointer', fontSize:14, lineHeight:1}}>×</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {loading ? (
+            <div style={{textAlign:'center', padding:40, color:'var(--muted)'}}>{ti.loading}</div>
+          ) : !visibleIssues.length ? (
+            <div className="glass" style={{padding:40, textAlign:'center', color:'var(--muted)'}}>{ti.noIssues}</div>
+          ) : filterType ? (
+            renderIssueSection(
+              filterType === 'orphan' ? ti.orphans : filterType === 'duplicate' ? ti.duplicates : ti.wrongGenre,
+              visibleIssues,
+              filterType === 'orphan' ? 'badge-yellow' : filterType === 'duplicate' ? 'badge-red' : 'badge-blue'
+            )
+          ) : (
+            <>
+              {renderIssueSection(ti.orphans, orphansIssues, 'badge-yellow')}
+              {renderIssueSection(ti.duplicates, duplicatesIssues, 'badge-red')}
+              {renderIssueSection(ti.wrongGenre, wrongGenreIssues, 'badge-blue')}
+            </>
+          )}
+        </div>
+      )}
+
+      {sub === 'series' && (
+        <div>
+          <div style={{display:'flex', justifyContent:'flex-end', gap:10, marginBottom:16}}>
+            {series.length > 0 && (
+              <button onClick={() => handleDeleteSeries(series)} className="btn-danger" style={{padding:'7px 14px', fontSize:13}}>{ts.deleteAll}</button>
+            )}
+            <button onClick={fetchSeries} className="btn-ghost" style={{padding:'7px 14px', fontSize:13, display:'inline-flex', alignItems:'center', gap:6}}>
+              {ts.refresh}
+            </button>
+          </div>
+          {!series.length ? (
+            <div className="glass" style={{padding:40, textAlign:'center', color:'var(--muted)'}}>{ts.noSeries}</div>
+          ) : (
+            <div style={{display:'flex', flexDirection:'column', gap:8}}>
+              {series.map((s, i) => (
+                <div key={i} className="glass" style={{padding:14, display:'flex', justifyContent:'space-between', gap:12, alignItems:'flex-start'}}>
+                  <div style={{minWidth:0}}>
+                    <div style={{fontSize:14, fontWeight:500}}>{s.sonarrTitle || s.series || s.title || s.name || s.path}</div>
+                    {s.reason && <div style={{fontSize:12, color:'#facc15', marginTop:4, fontStyle:'italic'}}>{s.reason}</div>}
+                    {s.path && <div style={{fontSize:12, color:'var(--muted)', marginTop:2, wordBreak:'break-all'}}>{s.path}</div>}
+                    {(s.fileCount != null || s.size != null) && (
+                      <div style={{fontSize:11, color:'var(--muted)', marginTop:2}}>
+                        {s.fileCount != null ? `${s.fileCount} ${ts.files}` : ''}
+                        {s.fileCount != null && s.size != null ? ' · ' : ''}
+                        {s.size != null ? `${(s.size / (1024*1024)).toFixed(1)} Mo` : ''}
+                      </div>
+                    )}
+                  </div>
+                  <button onClick={() => handleDeleteSeries([s])} className="btn-danger" style={{padding:'4px 10px', fontSize:12, flexShrink:0}}>{ts.delete}</button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
   );
 }
 
-// ─── Logs Tab ─────────────────────────────────────────────────────────────────
-function LogsTab({ lang, addToast }) {
+// ─── Logs Panel ───────────────────────────────────────────────────────────────
+function LogsPanel({ lang, collapsed, onToggle }) {
   const t = T[lang].logs;
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(false);
-  const bottomRef = useRef(null);
 
-  useEffect(() => { fetchLogs(); }, []);
+  useEffect(() => {
+    if (!collapsed) fetchLogs();
+  }, [collapsed]);
 
   async function fetchLogs() {
     setLoading(true);
@@ -1146,30 +1539,36 @@ function LogsTab({ lang, addToast }) {
   }
 
   return (
-    <div>
-      <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16}}>
-        <h2 style={{margin:0, fontSize:18}}>{t.title}</h2>
-        <div style={{display:'flex', gap:8}}>
-          <button onClick={fetchLogs} disabled={loading} style={{padding:'6px 12px', fontSize:12, background:'rgba(255,255,255,0.07)', border:'1px solid var(--border)', borderRadius:6, color:'var(--text)', cursor:'pointer', display:'inline-flex', alignItems:'center', gap:6}}>
-            {loading && <Spinner />} {t.refresh}
-          </button>
-          <button onClick={clearLogs} style={{padding:'6px 12px', fontSize:12, background:'rgba(239,68,68,0.1)', border:'1px solid rgba(239,68,68,0.3)', borderRadius:6, color:'#f87171', cursor:'pointer'}}>{t.clear}</button>
-        </div>
-      </div>
-      <div className="glass" style={{padding:16, maxHeight:600, overflowY:'auto', fontFamily:'monospace'}}>
-        {!logs.length ? (
-          <p style={{color:'var(--muted)', textAlign:'center', padding:20}}>{t.noLogs}</p>
-        ) : (
-          logs.map((log, i) => (
-            <div key={i} className="log-line" style={{color: getLogColor(log.level), display: 'flex', gap: 8}}>
-              <span style={{color: 'var(--muted)'}}>[{new Date(log.timestamp).toLocaleString()}]</span>
-              <span style={{color: 'var(--muted)', width: 60}}>[{log.category}]</span>
-              <span>{log.message}</span>
+    <div style={{marginTop:28}}>
+      <button type="button" className="btn-ghost" onClick={onToggle} style={{padding:'8px 14px', fontSize:13, marginBottom: collapsed ? 0 : 12}}>
+        {collapsed ? t.show : t.hide}
+      </button>
+      {!collapsed && (
+        <div>
+          <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12}}>
+            <h3 style={{margin:0, fontSize:15}}>{t.title}</h3>
+            <div style={{display:'flex', gap:8}}>
+              <button onClick={fetchLogs} disabled={loading} className="btn-ghost" style={{padding:'6px 12px', fontSize:12, display:'inline-flex', alignItems:'center', gap:6}}>
+                {loading && <Spinner />} {t.refresh}
+              </button>
+              <button onClick={clearLogs} className="btn-danger" style={{padding:'6px 12px', fontSize:12}}>{t.clear}</button>
             </div>
-          ))
-        )}
-        <div ref={bottomRef} />
-      </div>
+          </div>
+          <div className="glass" style={{padding:16, maxHeight:400, overflowY:'auto'}}>
+            {!logs.length ? (
+              <p style={{color:'var(--muted)', textAlign:'center', padding:20}}>{t.noLogs}</p>
+            ) : (
+              logs.map((log, i) => (
+                <div key={i} className="log-line" style={{color: getLogColor(log.level), display: 'flex', gap: 8, flexWrap:'wrap'}}>
+                  <span style={{color: 'var(--muted)'}}>[{new Date(log.timestamp).toLocaleString()}]</span>
+                  <span style={{color: 'var(--muted)', minWidth: 60}}>[{log.category}]</span>
+                  <span>{log.message}</span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1177,6 +1576,7 @@ function LogsTab({ lang, addToast }) {
 // ─── Settings Tab ─────────────────────────────────────────────────────────────
 function SettingsTab({ lang, addToast }) {
   const t = T[lang].settings;
+  const tc = T[lang].common;
   const [activeSettingsTab, setActiveSettingsTab] = useState('connections');
   const [settings, setSettings] = useState({});
   const [genres, setGenres] = useState([]);
@@ -1186,6 +1586,7 @@ function SettingsTab({ lang, addToast }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [cronStatus, setCronStatus] = useState(null);
+  const [logsCollapsed, setLogsCollapsed] = useState(true);
 
   useEffect(() => {
     api('/api/settings').then(d => setSettings(d || {})).catch(() => {});
@@ -1196,9 +1597,7 @@ function SettingsTab({ lang, addToast }) {
       if (d && !Array.isArray(d)) {
         const flat = [];
         Object.keys(d).forEach(key => {
-          (d[key] || []).forEach(name => {
-            flat.push({ type: key, name });
-          });
+          (d[key] || []).forEach(name => flat.push({ type: key, name }));
         });
         setExclusions(flat);
       } else {
@@ -1256,7 +1655,6 @@ function SettingsTab({ lang, addToast }) {
   function MappingEditor({ items, setItems, nameLabel, folderLabel, type }) {
     const [newName, setNewName] = useState('');
     const [newFolder, setNewFolder] = useState('');
-
     const classicStudios = ["20th Century Studios", "Universal Pictures", "Warner Bros. Pictures", "Paramount", "Columbia Pictures", "Walt Disney Pictures", "Marvel Studios", "DreamWorks Animation", "Pixar", "Fox", "Sony", "Lionsgate"];
     const classicPlatforms = ["Netflix", "Amazon Prime Video", "Disney+", "Apple TV+", "Apple TV Plus", "Hulu", "HBO Max", "Max", "Peacock", "Paramount+"];
 
@@ -1265,54 +1663,40 @@ function SettingsTab({ lang, addToast }) {
       setItems(prev => [...prev, { name: newName.trim(), folder: newFolder.trim() || newName.trim(), enabled: true }]);
       setNewName(''); setNewFolder('');
     }
-
-    function removeItem(idx) {
-      setItems(prev => prev.filter((_, i) => i !== idx));
-    }
-
-    function updateItem(idx, key, val) {
-      setItems(prev => prev.map((item, i) => i === idx ? { ...item, [key]: val } : item));
-    }
-
-    function toggleAll(enable) {
-      setItems(prev => prev.map(item => ({ ...item, enabled: enable })));
-    }
-
+    function removeItem(idx) { setItems(prev => prev.filter((_, i) => i !== idx)); }
+    function updateItem(idx, key, val) { setItems(prev => prev.map((item, i) => i === idx ? { ...item, [key]: val } : item)); }
+    function toggleAll(enable) { setItems(prev => prev.map(item => ({ ...item, enabled: enable }))); }
     function applyClassicsOnly() {
       const classicsList = type === 'studios' ? classicStudios : (type === 'platforms' ? classicPlatforms : []);
       const lowerClassics = classicsList.map(s => s.toLowerCase());
-
       setItems(prev => {
-        if(classicsList.length === 0) return prev;
-        return prev.filter(item => {
-           const itemNameLower = (item.name || '').toLowerCase();
-           return lowerClassics.some(c => itemNameLower.includes(c));
-        });
+        if (!classicsList.length) return prev;
+        return prev.filter(item => lowerClassics.some(c => (item.name || '').toLowerCase().includes(c)));
       });
     }
 
     return (
       <div>
-        <div style={{display:'flex', gap:8, marginBottom: 16}}>
-          <button onClick={() => toggleAll(true)} style={{padding:'6px 12px', fontSize:12, background:'rgba(34,197,94,0.1)', border:'1px solid rgba(34,197,94,0.3)', borderRadius:6, color:'#4ade80', cursor:'pointer'}}>{t.enableAll || "Tout activer"}</button>
-          <button onClick={() => toggleAll(false)} style={{padding:'6px 12px', fontSize:12, background:'rgba(239,68,68,0.1)', border:'1px solid rgba(239,68,68,0.3)', borderRadius:6, color:'#f87171', cursor:'pointer'}}>{t.disableAll || "Tout désactiver"}</button>
+        <div style={{display:'flex', gap:8, marginBottom: 16, flexWrap:'wrap'}}>
+          <button onClick={() => toggleAll(true)} className="btn-ghost" style={{padding:'6px 12px', fontSize:12, color:'#4ade80', borderColor:'rgba(34,197,94,0.3)'}}>{t.enableAll}</button>
+          <button onClick={() => toggleAll(false)} className="btn-ghost" style={{padding:'6px 12px', fontSize:12, color:'#f87171', borderColor:'rgba(239,68,68,0.3)'}}>{t.disableAll}</button>
           {type !== 'genres' && (
-            <button onClick={applyClassicsOnly} style={{padding:'6px 12px', fontSize:12, background:'rgba(99,102,241,0.1)', border:'1px solid rgba(99,102,241,0.3)', borderRadius:6, color:'#818cf8', cursor:'pointer'}}>{t.onlyClassics || "Classiques uniquement"}</button>
+            <button onClick={applyClassicsOnly} className="btn-ghost" style={{padding:'6px 12px', fontSize:12, color:'var(--accent)', borderColor:'rgba(45,212,191,0.3)'}}>{t.onlyClassics}</button>
           )}
         </div>
         {items.map((item, idx) => (
           <div key={idx} style={{display:'flex', gap:8, marginBottom:6, alignItems:'center'}}>
-            <input type="checkbox" checked={!!item.enabled} onChange={e => updateItem(idx, 'enabled', e.target.checked)} style={{width: 16, height: 16, cursor:'pointer'}} />
+            <input type="checkbox" checked={!!item.enabled} onChange={e => updateItem(idx, 'enabled', e.target.checked)} style={{width: 16, height: 16, cursor:'pointer', accentColor:'var(--accent)'}} />
             <input value={item.name || ''} onChange={e => updateItem(idx, 'name', e.target.value)} placeholder={nameLabel} style={{flex:1}} />
             <input value={item.folder || ''} onChange={e => updateItem(idx, 'folder', e.target.value)} placeholder={folderLabel} style={{flex:1}} />
-            <button onClick={() => removeItem(idx)} style={{padding:'6px 10px', background:'rgba(239,68,68,0.15)', border:'1px solid rgba(239,68,68,0.3)', color:'#f87171', borderRadius:6, cursor:'pointer', fontSize:12}}>{t.remove}</button>
+            <button onClick={() => removeItem(idx)} className="btn-danger" style={{padding:'6px 10px', fontSize:12}}>{t.remove}</button>
           </div>
         ))}
         <div style={{display:'flex', gap:8, marginTop:8}}>
-          <div style={{width: 16}}></div> {/* Spacer for checkbox */}
+          <div style={{width: 16}}></div>
           <input value={newName} onChange={e => setNewName(e.target.value)} placeholder={nameLabel} style={{flex:1}} />
           <input value={newFolder} onChange={e => setNewFolder(e.target.value)} placeholder={folderLabel} style={{flex:1}} />
-          <button onClick={addItem} className="grad-btn" style={{padding:'6px 14px', fontSize:13}}>{t.add}</button>
+          <button onClick={addItem} className="btn-primary" style={{padding:'6px 14px', fontSize:13}}>{t.add}</button>
         </div>
       </div>
     );
@@ -1352,7 +1736,6 @@ function SettingsTab({ lang, addToast }) {
             <Field label={t.jellystatKey} field="jellystatApiKey" />
           </div>
         )}
-
         {activeSettingsTab === 'paths' && (
           <div>
             <Field label={t.sourcePath} field="sourcePath" placeholder="/media/movies/A trier" />
@@ -1361,67 +1744,57 @@ function SettingsTab({ lang, addToast }) {
             <Field label={t.platformsPath} field="platformsPath" placeholder="/media/movies/Plateformes" />
           </div>
         )}
-
         {activeSettingsTab === 'series' && (
           <div>
             <Field label={t.seriesPath} field="seriesPath" placeholder="/media/series" />
           </div>
         )}
-
         {activeSettingsTab === 'automation' && (
           <div>
             <div style={{marginBottom:14}}>
               <label style={{display:'flex', alignItems:'center', gap:8, fontSize:14, cursor:'pointer'}}>
-                <input type="checkbox" checked={!!settings.cronEnabled} onChange={e => setSettings(p => ({ ...p, cronEnabled: e.target.checked }))} style={{width:16, height:16}} />
+                <input type="checkbox" checked={!!settings.cronEnabled} onChange={e => setSettings(p => ({ ...p, cronEnabled: e.target.checked }))} style={{width:16, height:16, accentColor:'var(--accent)'}} />
                 {t.cronEnabled}
               </label>
             </div>
             <Field label={t.cronSchedule} field="cronSchedule" placeholder="0 3 * * *" />
-            <div style={{display:'flex', gap:10, marginTop:10, alignItems:'center', marginBottom: 20}}>
-              <button onClick={triggerCron} style={{padding:'7px 14px', fontSize:13, background:'rgba(255,255,255,0.07)', border:'1px solid var(--border)', borderRadius:8, color:'var(--text)', cursor:'pointer'}}>
-                {t.cronTrigger}
-              </button>
+            <div style={{display:'flex', gap:10, marginTop:10, alignItems:'center', marginBottom: 20, flexWrap:'wrap'}}>
+              <button onClick={triggerCron} className="btn-ghost" style={{padding:'7px 14px', fontSize:13}}>{t.cronTrigger}</button>
               {cronStatus && (
                 <span style={{fontSize:12, color:'var(--muted)'}}>{t.cronStatus}: <span style={{color: cronStatus.running ? '#4ade80' : 'var(--muted)'}}>
-                  {cronStatus.running ? 'En cours' : 'Arrêté'} {cronStatus.lastRun ? `• Dernier: ${new Date(cronStatus.lastRun).toLocaleString()}` : ''}
+                  {cronStatus.running ? tc.running : tc.stopped} {cronStatus.lastRun ? `• ${tc.lastRun}: ${new Date(cronStatus.lastRun).toLocaleString()}` : ''}
                 </span></span>
               )}
             </div>
             <div style={{borderTop: '1px solid var(--border)', paddingTop: 20}}>
-                <button onClick={handleRunAllHardlinks} style={{padding:'7px 14px', fontSize:13, background:'rgba(255,255,255,0.07)', border:'1px solid var(--border)', borderRadius:8, color:'var(--text)', cursor:'pointer'}}>
-                  {t.runAllHardlinks || "Recréer TOUS les hardlinks"}
-                </button>
-                <p style={{fontSize:12, color:'var(--muted)', marginTop: 8}}>Lance la création de tous les hardlinks pour tous les films.</p>
+              <button onClick={handleRunAllHardlinks} className="btn-ghost" style={{padding:'7px 14px', fontSize:13}}>{t.runAllHardlinks}</button>
+              <p style={{fontSize:12, color:'var(--muted)', marginTop: 8}}>{t.runAllHint}</p>
             </div>
           </div>
         )}
-
         {activeSettingsTab === 'genres' && (
           <div>
-            <p style={{fontSize:13, color:'var(--muted)', marginTop:0}}>Mappings genre → dossier</p>
+            <p style={{fontSize:13, color:'var(--muted)', marginTop:0}}>{t.mapGenre}</p>
             <MappingEditor items={genres} setItems={setGenres} nameLabel={t.genreName} folderLabel={t.genreFolder} type="genres" />
           </div>
         )}
-
         {activeSettingsTab === 'studios' && (
           <div>
-            <p style={{fontSize:13, color:'var(--muted)', marginTop:0}}>Mappings studio → dossier</p>
+            <p style={{fontSize:13, color:'var(--muted)', marginTop:0}}>{t.mapStudio}</p>
             <MappingEditor items={studios} setItems={setStudios} nameLabel={t.studioName} folderLabel={t.studioFolder} type="studios" />
           </div>
         )}
-
         {activeSettingsTab === 'platforms' && (
           <div>
-            <p style={{fontSize:13, color:'var(--muted)', marginTop:0}}>Mappings plateforme → dossier</p>
+            <p style={{fontSize:13, color:'var(--muted)', marginTop:0}}>{t.mapPlatform}</p>
             <MappingEditor items={platforms} setItems={setPlatforms} nameLabel={t.platformName} folderLabel={t.platformFolder} type="platforms" />
           </div>
         )}
-
         {activeSettingsTab === 'exclusions' && (
           <div>
-            <p style={{fontSize:13, color:'var(--muted)', marginTop:0}}>Films/genres/studios exclus du traitement</p>
+            <p style={{fontSize:13, color:'var(--muted)', marginTop:0}}>{t.exclusionsHint}</p>
             {exclusions.length === 0 ? (
-              <p style={{color:'var(--muted)', fontSize:13}}>Aucune exclusion</p>
+              <p style={{color:'var(--muted)', fontSize:13}}>{t.noExclusions}</p>
             ) : (
               <div style={{display:'flex', flexDirection:'column', gap:6}}>
                 {exclusions.map((ex, i) => (
@@ -1433,9 +1806,7 @@ function SettingsTab({ lang, addToast }) {
                         await fetch(`/api/ignore/${ex.type}/${encodeURIComponent(ex.name)}`, { method: 'DELETE' });
                         setExclusions(prev => prev.filter((_, j) => j !== i));
                       } catch(e) {}
-                    }} style={{padding:'3px 8px', fontSize:12, background:'rgba(239,68,68,0.15)', border:'1px solid rgba(239,68,68,0.3)', color:'#f87171', borderRadius:6, cursor:'pointer'}}>
-                      {t.remove}
-                    </button>
+                    }} className="btn-danger" style={{padding:'3px 8px', fontSize:12}}>{t.remove}</button>
                   </div>
                 ))}
               </div>
@@ -1444,33 +1815,52 @@ function SettingsTab({ lang, addToast }) {
         )}
 
         <div style={{marginTop:20, paddingTop:16, borderTop:'1px solid var(--border)', display:'flex', gap:10}}>
-          <button className="grad-btn" style={{padding:'9px 22px', fontSize:14, display:'inline-flex', alignItems:'center', gap:6}} onClick={saveSettings} disabled={saving}>
+          <button className="btn-primary" style={{padding:'9px 22px', fontSize:14, display:'inline-flex', alignItems:'center', gap:6}} onClick={saveSettings} disabled={saving}>
             {saving && <Spinner />} {saving ? t.saving : saved ? t.saved : t.save}
           </button>
         </div>
       </div>
+
+      <LogsPanel lang={lang} collapsed={logsCollapsed} onToggle={() => setLogsCollapsed(c => !c)} />
     </div>
   );
 }
 
 // ─── App Root ─────────────────────────────────────────────────────────────────
 function App() {
-  const [lang, setLang] = useState('fr');
-  const [activeTab, setActiveTab] = useState('library');
+  const [lang, setLang] = useState(() => localStorage.getItem('hl_lang') || 'fr');
+  const [activeTab, setActiveTab] = useState('home');
+  const [navOpts, setNavOpts] = useState({});
   const [movies, setMovies] = useState([]);
   const [genres, setGenres] = useState([]);
   const [studios, setStudios] = useState([]);
   const [platforms, setPlatforms] = useState([]);
   const [loadingMovies, setLoadingMovies] = useState(false);
   const [toasts, setToasts] = useState([]);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [healthCounts, setHealthCounts] = useState({ orphans: 0, duplicates: 0, wrongGenre: 0, series: 0 });
+  const [healthLoading, setHealthLoading] = useState(true);
+  const [configOk, setConfigOk] = useState(true);
+  const [confirm, setConfirm] = useState(null);
+  const [runningGlobal, setRunningGlobal] = useState(false);
   const toastId = useRef(0);
 
   const t = T[lang];
+  const healthBadge =
+    (healthCounts.orphans || 0) +
+    (healthCounts.duplicates || 0) +
+    (healthCounts.wrongGenre || 0) +
+    (healthCounts.series || 0);
 
   function addToast(toast) {
     const id = ++toastId.current;
     setToasts(prev => [...prev, { ...toast, id }]);
-    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3500);
+    setTimeout(() => setToasts(prev => prev.filter(x => x.id !== id)), 3500);
+  }
+
+  function setLangPersist(next) {
+    setLang(next);
+    localStorage.setItem('hl_lang', next);
   }
 
   async function fetchMovies(force = false) {
@@ -1489,70 +1879,175 @@ function App() {
 
   async function fetchMeta() {
     try {
-      const [g, s, p] = await Promise.all([
+      const [g, s, p, settings] = await Promise.all([
         api('/api/genres').catch(() => []),
         api('/api/studios').catch(() => []),
-        api('/api/platforms').catch(() => [])
+        api('/api/platforms').catch(() => []),
+        api('/api/settings').catch(() => ({})),
       ]);
       setGenres(Array.isArray(g) ? g : []);
       setStudios(Array.isArray(s) ? s : []);
       setPlatforms(Array.isArray(p) ? p : []);
+      setConfigOk(!!(settings && settings.radarrUrl && settings.radarrApiKey));
     } catch(e) {}
+  }
+
+  async function fetchHealthCounts() {
+    setHealthLoading(true);
+    try {
+      const [dups, series] = await Promise.all([
+        api('/api/duplicates').catch(() => []),
+        api('/api/series-issues').catch(() => []),
+      ]);
+      const all = Array.isArray(dups) ? dups : [];
+      setHealthCounts({
+        orphans: all.filter(i => i.type === 'orphan').length,
+        duplicates: all.filter(i => i.type === 'duplicate').length,
+        wrongGenre: all.filter(i => i.type === 'wrong_genre').length,
+        series: Array.isArray(series) ? series.length : 0,
+      });
+    } catch(e) {}
+    setHealthLoading(false);
   }
 
   useEffect(() => {
     fetchMovies();
     fetchMeta();
+    fetchHealthCounts();
   }, []);
 
-  const tabs = [
-    { key: 'library', label: t.tabs.library },
-    { key: 'issues', label: t.tabs.issues },
-    { key: 'series', label: t.tabs.series },
-    { key: 'stats', label: t.tabs.stats },
-    { key: 'logs', label: t.tabs.logs },
-    { key: 'settings', label: t.tabs.settings },
+  function navigate(tab, opts = {}) {
+    setActiveTab(tab);
+    setNavOpts(opts);
+    setSidebarOpen(false);
+  }
+
+  async function handleScan() {
+    setRunningGlobal(true);
+    try {
+      addToast({ message: 'Scan…', type: 'info' });
+      await fetchMovies(true);
+      await fetchHealthCounts();
+      addToast({ message: 'Scan terminé', type: 'success' });
+    } catch(e) { addToast({ message: e.message, type: 'error' }); }
+    setRunningGlobal(false);
+  }
+
+  async function handleRunAll() {
+    setRunningGlobal(true);
+    try {
+      await api('/api/run-all', { method: 'POST' });
+      addToast({ message: 'Hardlinks relancés', type: 'success' });
+      await fetchMovies();
+    } catch(e) { addToast({ message: e.message, type: 'error' }); }
+    setRunningGlobal(false);
+  }
+
+  const navItems = [
+    { key: 'home', label: t.nav.home },
+    { key: 'library', label: t.nav.library },
+    { key: 'health', label: t.nav.health, badge: healthBadge },
+    { key: 'stats', label: t.nav.stats },
+    { key: 'settings', label: t.nav.settings },
   ];
 
   return (
-    <div style={{minHeight:'100vh', padding:'0 0 40px'}}>
-      {/* Header */}
-      <div style={{borderBottom:'1px solid var(--border)', padding:'14px 24px', display:'flex', alignItems:'center', justifyContent:'space-between', background:'rgba(10,15,30,0.8)', backdropFilter:'blur(12px)', position:'sticky', top:0, zIndex:50}}>
-        <h1 className="grad-text" style={{margin:0, fontSize:20, fontWeight:700, letterSpacing:'-0.02em'}}>{t.appTitle}</h1>
-        <div style={{display:'flex', alignItems:'center', gap:16}}>
-          {loadingMovies && <span style={{fontSize:12, color:'var(--muted)', display:'flex', alignItems:'center', gap:6}}><span className="animate-spin" style={{display:'inline-block', width:12, height:12, border:'2px solid var(--accent)', borderTopColor:'transparent', borderRadius:'50%'}}></span> {t.common.loading}</span>}
-          <button onClick={() => setLang(l => l === 'fr' ? 'en' : 'fr')}
-            style={{padding:'5px 12px', fontSize:12, background:'rgba(255,255,255,0.07)', border:'1px solid var(--border)', borderRadius:6, color:'var(--text)', cursor:'pointer'}}>
-            {lang === 'fr' ? '🇬🇧 EN' : '🇫🇷 FR'}
-          </button>
-        </div>
-      </div>
+    <div className="app-shell">
+      <div className={`drawer-overlay ${sidebarOpen ? 'open' : ''}`} onClick={() => setSidebarOpen(false)} />
 
-      <div style={{padding:'20px 24px'}}>
-        {/* Status Bar */}
-        <StatusBar movies={movies} genres={genres} studios={studios} platforms={platforms} lang={lang} />
-
-        {/* Tabs */}
-        <div style={{display:'flex', gap:4, marginBottom:20, flexWrap:'wrap', borderBottom:'1px solid var(--border)', paddingBottom:10}}>
-          {tabs.map(tab => (
-            <button key={tab.key} className={`tab-btn ${activeTab===tab.key?'active':''}`} onClick={() => setActiveTab(tab.key)}>
-              {tab.label}
+      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
+        <div className="sidebar-brand">{t.appTitle}</div>
+        <nav style={{display:'flex', flexDirection:'column', gap:4, flex:1}}>
+          {navItems.map(item => (
+            <button
+              key={item.key}
+              type="button"
+              className={`nav-item ${activeTab===item.key?'active':''}`}
+              onClick={() => navigate(item.key)}
+            >
+              {item.label}
+              {item.badge > 0 && <span className="nav-badge">{item.badge > 99 ? '99+' : item.badge}</span>}
             </button>
           ))}
-        </div>
+        </nav>
+      </aside>
 
-        {/* Tab Content */}
-        {activeTab === 'library' && (
-          <LibraryTab movies={movies} genres={genres} studios={studios} platforms={platforms} loading={loadingMovies} onRefresh={fetchMovies} lang={lang} addToast={addToast} />
-        )}
-        {activeTab === 'issues' && <IssuesTab lang={lang} addToast={addToast} />}
-        {activeTab === 'series' && <SeriesTab lang={lang} addToast={addToast} />}
-        {activeTab === 'stats' && <StatsTab lang={lang} addToast={addToast} />}
-        {activeTab === 'logs' && <LogsTab lang={lang} addToast={addToast} />}
-        {activeTab === 'settings' && <SettingsTab lang={lang} addToast={addToast} />}
+      <div className="main-area">
+        <header className="topbar">
+          <div style={{display:'flex', alignItems:'center', gap:10}}>
+            <button type="button" className="menu-btn" aria-label="Menu" onClick={() => setSidebarOpen(o => !o)}>☰</button>
+            <span style={{fontSize:14, fontWeight:600, color:'var(--muted)', display: activeTab === 'home' ? 'none' : undefined}} className="topbar-page">
+              {navItems.find(n => n.key === activeTab)?.label}
+            </span>
+            {loadingMovies && (
+              <span style={{fontSize:12, color:'var(--muted)', display:'flex', alignItems:'center', gap:6}}>
+                <Spinner /> {t.common.loading}
+              </span>
+            )}
+          </div>
+          <div style={{display:'flex', alignItems:'center', gap:8, flexWrap:'wrap'}}>
+            <button className="btn-ghost" style={{padding:'7px 12px', fontSize:13, display:'inline-flex', alignItems:'center', gap:6}} onClick={handleScan} disabled={runningGlobal}>
+              {runningGlobal && <Spinner />} {t.topbar.scan}
+            </button>
+            <button className="btn-primary" style={{padding:'7px 12px', fontSize:13}}
+              onClick={() => setConfirm({ msg: t.topbar.confirmRunAll, action: handleRunAll })}
+              disabled={runningGlobal}
+            >{t.topbar.runAll}</button>
+            <button onClick={() => setLangPersist(lang === 'fr' ? 'en' : 'fr')} className="btn-ghost" style={{padding:'5px 10px', fontSize:12}}>
+              {lang === 'fr' ? 'EN' : 'FR'}
+            </button>
+          </div>
+        </header>
+
+        <main className="content">
+          {activeTab === 'home' && (
+            <HomeTab
+              movies={movies}
+              healthCounts={healthCounts}
+              healthLoading={healthLoading}
+              configOk={configOk}
+              onNavigate={navigate}
+              onRefresh={() => { fetchMovies(); fetchHealthCounts(); }}
+              onScan={handleScan}
+              lang={lang}
+            />
+          )}
+          {activeTab === 'library' && (
+            <LibraryTab
+              movies={movies}
+              genres={genres}
+              studios={studios}
+              platforms={platforms}
+              loading={loadingMovies}
+              onRefresh={fetchMovies}
+              lang={lang}
+              addToast={addToast}
+              initialMissingOnly={!!navOpts.missingOnly}
+            />
+          )}
+          {activeTab === 'health' && (
+            <HealthTab
+              lang={lang}
+              addToast={addToast}
+              initialSub={navOpts.sub}
+              initialFilter={navOpts.filter}
+              onCountsChange={setHealthCounts}
+            />
+          )}
+          {activeTab === 'stats' && <StatsTab lang={lang} addToast={addToast} />}
+          {activeTab === 'settings' && <SettingsTab lang={lang} addToast={addToast} />}
+        </main>
       </div>
 
       <Toast toasts={toasts} />
+      {confirm && (
+        <ConfirmDialog
+          message={confirm.msg}
+          lang={lang}
+          onConfirm={() => { confirm.action(); setConfirm(null); }}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
     </div>
   );
 }

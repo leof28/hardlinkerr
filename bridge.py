@@ -876,11 +876,104 @@ def _add_cron_job(job_id, handler, cron_schedule):
 setup_cron_jobs(load_config())
 
 
-# --- SERIES DETECTION ---
+# --- SERIES / FILM DETECTION HELPERS ---
+
+VIDEO_EXTENSIONS = ('.mkv', '.mp4', '.avi', '.m4v', '.ts', '.mov')
+
+
+def _normalize_folder_name(name):
+    """Normalise un nom de dossier pour matching souple (., _ → espace, lower)."""
+    return name.replace('.', ' ').replace('_', ' ').lower().strip()
+
 
 def _sonarr_folder_name(raw_path):
     """Extrait le nom du dossier depuis un chemin Sonarr (gère \\ et /)."""
     return os.path.basename(raw_path.replace('\\', '/').rstrip('/'))
+
+
+def _is_video_file(filename):
+    return filename.lower().endswith(VIDEO_EXTENSIONS)
+
+
+def _count_videos_in_tree(path):
+    """Retourne (file_count, total_size) pour les vidéos sous path."""
+    file_count, total_size = 0, 0
+    for root, _, files in os.walk(path):
+        for f in files:
+            if _is_video_file(f):
+                file_count += 1
+                try:
+                    total_size += os.path.getsize(os.path.join(root, f))
+                except OSError:
+                    pass
+    return file_count, total_size
+
+
+def _build_source_folder_index(source_root):
+    """Index exact + normalisé des dossiers source pour lookup O(1)."""
+    by_exact = {}
+    by_norm = {}
+    if not source_root or not os.path.isdir(source_root):
+        return by_exact, by_norm
+    try:
+        for name in os.listdir(source_root):
+            full = os.path.join(source_root, name)
+            if os.path.isdir(full):
+                by_exact[name] = full
+                by_norm[_normalize_folder_name(name)] = full
+    except OSError:
+        pass
+    return by_exact, by_norm
+
+
+def _resolve_source_path(movie_folder, source_by_exact, source_by_norm):
+    """Résout le chemin source : exact puis normalisé."""
+    path = source_by_exact.get(movie_folder)
+    if path:
+        return path
+    return source_by_norm.get(_normalize_folder_name(movie_folder))
+
+
+def _source_inodes(source_path):
+    """Map inode → filename pour les vidéos du dossier source."""
+    inodes = {}
+    if not source_path or not os.path.isdir(source_path):
+        return inodes
+    try:
+        for f in os.listdir(source_path):
+            if not _is_video_file(f):
+                continue
+            fp = os.path.join(source_path, f)
+            try:
+                inodes[os.stat(fp).st_ino] = f
+            except OSError:
+                pass
+    except OSError:
+        pass
+    return inodes
+
+
+def _mapped_target_folders(config, media_root, source_root):
+    """Dossiers cibles hardlink (genre + studio + platform), hors source."""
+    folders = set()
+    for mapping_key in ('genreMapping', 'studioMapping', 'platformMapping'):
+        for settings in config.get(mapping_key, {}).values():
+            if settings.get('enabled', False):
+                folder = settings.get('folder')
+                if folder:
+                    folders.add(folder)
+
+    excluded = {'A trier'}
+    if source_root and media_root:
+        try:
+            src_real = os.path.realpath(source_root)
+            media_real = os.path.realpath(media_root)
+            if src_real.startswith(media_real + os.sep) or src_real == media_real:
+                excluded.add(os.path.basename(source_root.rstrip(os.sep)))
+        except OSError:
+            excluded.add(os.path.basename(source_root.rstrip(os.sep)))
+
+    return {f for f in folders if f not in excluded}
 
 
 def detect_series_issues(config):
@@ -914,6 +1007,7 @@ def detect_series_issues(config):
 
     try:
         sonarr_by_folder = {}   # folder_name → {id, path, title, monitored, episodeFileCount}
+        sonarr_by_title_norm = {}
         active_series_ids = set()
         sonarr_available = bool(sonarr_url and sonarr_api_key)
 
@@ -928,14 +1022,18 @@ def detect_series_issues(config):
                 for s in resp.json():
                     raw_path = s.get('path', '')
                     folder = _sonarr_folder_name(raw_path)
+                    info = {
+                        'id': s.get('id'),
+                        'path': raw_path,
+                        'title': s.get('title', ''),
+                        'monitored': s.get('monitored', False),
+                        'episodeFileCount': s.get('statistics', {}).get('episodeFileCount', 0)
+                    }
                     if folder:
-                        sonarr_by_folder[folder] = {
-                            'id': s.get('id'),
-                            'path': raw_path,
-                            'title': s.get('title', ''),
-                            'monitored': s.get('monitored', False),
-                            'episodeFileCount': s.get('statistics', {}).get('episodeFileCount', 0)
-                        }
+                        sonarr_by_folder[folder] = info
+                    title = (s.get('title') or '').strip()
+                    if title:
+                        sonarr_by_title_norm[_normalize_folder_name(title)] = info
                 print(f"[SERIES] {len(sonarr_by_folder)} séries dans Sonarr")
             except Exception as e:
                 print(f"[SERIES] Erreur API séries: {e}")
@@ -959,16 +1057,13 @@ def detect_series_issues(config):
 
         # Pre-compute normalized Sonarr folders for O(1) lookup
         sonarr_by_folder_norm = {
-            k.replace('.', ' ').replace('_', ' ').lower().strip(): v
+            _normalize_folder_name(k): v
             for k, v in sonarr_by_folder.items()
         }
 
+        source_by_exact, source_by_norm = _build_source_folder_index(series_source)
+
         # 3. Scan du dossier Check
-        # ⚡ Bolt Optimization: Pre-compute normalized dictionary to avoid O(N^2) string ops
-        sonarr_by_folder_norm = {
-            k.replace('.', ' ').replace('_', ' ').lower().strip(): v
-            for k, v in sonarr_by_folder.items()
-        }
         for series_folder in sorted(os.listdir(series_check)):
             check_path = os.path.join(series_check, series_folder)
             if not os.path.isdir(check_path):
@@ -979,11 +1074,13 @@ def detect_series_issues(config):
                 print(f"[SERIES] {series_folder} → ignorée (liste d'exclusion)")
                 continue
 
-            # Recherche dans Sonarr : exact d'abord, puis normalisé
-            sonarr_info = sonarr_by_folder.get(series_folder)
-            if sonarr_info is None:
-                norm = series_folder.replace('.', ' ').replace('_', ' ').lower().strip()
-                sonarr_info = sonarr_by_folder_norm.get(norm)
+            # Recherche dans Sonarr : exact → dossier normalisé → titre normalisé
+            norm = _normalize_folder_name(series_folder)
+            sonarr_info = (
+                sonarr_by_folder.get(series_folder)
+                or sonarr_by_folder_norm.get(norm)
+                or sonarr_by_title_norm.get(norm)
+            )
 
             is_orphan = False
             reason = ''
@@ -1012,8 +1109,8 @@ def detect_series_issues(config):
                     is_orphan = True
                     reason = 'Série non monitorée sans fichiers dans Sonarr'
             else:
-                # Pas dans Sonarr → fallback filesystem
-                if series_source and os.path.isdir(os.path.join(series_source, series_folder)):
+                # Pas dans Sonarr → fallback filesystem (exact puis normalisé)
+                if _resolve_source_path(series_folder, source_by_exact, source_by_norm):
                     print(f"[SERIES] {series_folder} → trouvée dans Source (fallback)")
                     continue
                 is_orphan = True
@@ -1021,15 +1118,19 @@ def detect_series_issues(config):
                           else f'Série absente de "{os.path.basename(series_source)}"')
 
             if is_orphan:
-                file_count, total_size = 0, 0
-                for root, _, files in os.walk(check_path):
-                    for f in files:
-                        if f.lower().endswith(('.mkv', '.mp4', '.avi')):
-                            file_count += 1
-                            try:
-                                total_size += os.path.getsize(os.path.join(root, f))
-                            except OSError:
-                                pass
+                file_count, total_size = _count_videos_in_tree(check_path)
+                if file_count == 0:
+                    if sonarr_info:
+                        reason = f'{reason} (dossier Check vide)'
+                    else:
+                        reason = (
+                            'Dossier Check vide — absente de Sonarr'
+                            if sonarr_available
+                            else f'Dossier Check vide — absente de "{os.path.basename(series_source)}"'
+                        )
+                else:
+                    if not sonarr_info and sonarr_available:
+                        reason = f'Série absente de Sonarr ({file_count} fichier(s) vidéo)'
 
                 issues.append({
                     'series': series_folder,
@@ -1056,7 +1157,8 @@ def detect_series_issues(config):
 # --- FILM DETECTION ---
 
 def detect_duplicates(config):
-    """Détecte doublons MKV, orphelins (source supprimée) et genres incorrects.
+    """Détecte doublons, orphelins (source/Radarr/inode) et genres incorrects.
+    Ne scanne que les dossiers genre/studio/platform mappés.
     Les films dans la liste d'ignorées sont exclus."""
     duplicates = []
     ignored = load_ignored()
@@ -1071,55 +1173,103 @@ def detect_duplicates(config):
         response.raise_for_status()
         movies = response.json()
 
-        movie_info = {}
+        # Index Radarr : tous les films (pas seulement hasFile)
+        radarr_by_folder = {}
         for movie in movies:
-            if movie.get('hasFile'):
-                folder_name = os.path.basename(movie['path'])
-                file_path = movie.get('movieFile', {}).get('relativePath', '')
-                official_name = os.path.basename(file_path) if file_path else ''
-                genres = [g['name'] if isinstance(g, dict) else g for g in movie.get('genres', [])]
-                movie_info[folder_name] = {
-                    'official': official_name,
-                    'genres': genres,
-                    'title': movie['title']
-                }
+            folder_name = os.path.basename(movie.get('path') or '')
+            if not folder_name:
+                continue
+            file_path = movie.get('movieFile', {}).get('relativePath', '') if movie.get('hasFile') else ''
+            official_name = os.path.basename(file_path) if file_path else ''
+            genres = [g['name'] if isinstance(g, dict) else g for g in movie.get('genres', [])]
+            radarr_by_folder[folder_name] = {
+                'official': official_name,
+                'genres': genres,
+                'title': movie.get('title', folder_name),
+                'hasFile': bool(movie.get('hasFile')),
+            }
+
+        radarr_by_folder_norm = {
+            _normalize_folder_name(k): v
+            for k, v in radarr_by_folder.items()
+        }
+
+        def lookup_radarr(folder):
+            info = radarr_by_folder.get(folder)
+            if info is not None:
+                return info
+            return radarr_by_folder_norm.get(_normalize_folder_name(folder))
 
         genre_to_folder = {
             genre: settings['folder']
             for genre, settings in config.get('genreMapping', {}).items()
             if settings.get('enabled', False)
         }
+        genre_folders = set(genre_to_folder.values())
 
         media_root = config.get('mediaRoot', '')
         source_root = config.get('sourceRoot', '')
+        if not media_root or not os.path.isdir(media_root):
+            return duplicates
 
-        for genre_folder in os.listdir(media_root):
+        source_by_exact, source_by_norm = _build_source_folder_index(source_root)
+        target_folders = _mapped_target_folders(config, media_root, source_root)
+
+        # Fallback : si aucun mapping, scanner comme avant (hors source / A trier)
+        if not target_folders:
+            try:
+                for name in os.listdir(media_root):
+                    if name == 'A trier':
+                        continue
+                    if source_root and os.path.realpath(os.path.join(media_root, name)) == os.path.realpath(source_root):
+                        continue
+                    if os.path.isdir(os.path.join(media_root, name)):
+                        target_folders.add(name)
+            except OSError:
+                pass
+
+        for genre_folder in sorted(target_folders):
             genre_path = os.path.join(media_root, genre_folder)
-            if not os.path.isdir(genre_path) or genre_folder == 'A trier':
+            if not os.path.isdir(genre_path):
                 continue
 
-            for movie_folder in os.listdir(genre_path):
+            try:
+                movie_folders = os.listdir(genre_path)
+            except OSError:
+                continue
+
+            for movie_folder in movie_folders:
                 movie_path = os.path.join(genre_path, movie_folder)
                 if not os.path.isdir(movie_path):
                     continue
 
-                # Vérifier si ignoré
                 if movie_folder in ignored_movies:
                     continue
 
-                source_path = os.path.join(source_root, movie_folder)
-                source_exists = os.path.isdir(source_path)
-                info = movie_info.get(movie_folder, {})
-                official = info.get('official', '')
-                movie_genres = info.get('genres', [])
-                movie_title = info.get('title', movie_folder)
+                source_path = _resolve_source_path(movie_folder, source_by_exact, source_by_norm)
+                source_exists = bool(source_path)
+                info = lookup_radarr(movie_folder)
+                in_radarr = info is not None
+                official = (info or {}).get('official', '')
+                movie_genres = (info or {}).get('genres', [])
+                movie_title = (info or {}).get('title', movie_folder)
+                has_file = (info or {}).get('hasFile', False)
 
+                try:
+                    video_files = [f for f in os.listdir(movie_path) if _is_video_file(f)]
+                except OSError:
+                    continue
+
+                if not video_files:
+                    continue
+
+                # --- Orphelin : source absente ---
                 if not source_exists:
-                    for mkv in [f for f in os.listdir(movie_path) if f.lower().endswith('.mkv')]:
-                        full_path = os.path.join(movie_path, mkv)
+                    for vid in video_files:
+                        full_path = os.path.join(movie_path, vid)
                         duplicates.append({
                             'movie': movie_folder, 'title': movie_title,
-                            'genre': genre_folder, 'file': mkv, 'path': full_path,
+                            'genre': genre_folder, 'file': vid, 'path': full_path,
                             'isOfficial': True, 'inSource': False, 'wrongGenre': False,
                             'type': 'orphan',
                             'reason': 'Dossier source supprimé de "A trier"',
@@ -1127,31 +1277,104 @@ def detect_duplicates(config):
                         })
                     continue
 
-                allowed_folders = {genre_to_folder[g] for g in movie_genres if g in genre_to_folder}
-                is_wrong_genre = bool(allowed_folders) and genre_folder not in allowed_folders
-                mkv_files = [f for f in os.listdir(movie_path) if f.lower().endswith('.mkv')]
+                # --- Orphelin : absent de Radarr (ou plus de fichier) ---
+                if not in_radarr:
+                    for vid in video_files:
+                        full_path = os.path.join(movie_path, vid)
+                        duplicates.append({
+                            'movie': movie_folder, 'title': movie_title,
+                            'genre': genre_folder, 'file': vid, 'path': full_path,
+                            'isOfficial': False, 'inSource': True, 'wrongGenre': False,
+                            'type': 'orphan',
+                            'reason': 'Absent de Radarr',
+                            'size': os.path.getsize(full_path) if os.path.exists(full_path) else 0
+                        })
+                    continue
 
-                if len(mkv_files) > 1:
-                    for mkv in mkv_files:
-                        if mkv != official:
-                            full_path = os.path.join(movie_path, mkv)
+                if not has_file:
+                    for vid in video_files:
+                        full_path = os.path.join(movie_path, vid)
+                        duplicates.append({
+                            'movie': movie_folder, 'title': movie_title,
+                            'genre': genre_folder, 'file': vid, 'path': full_path,
+                            'isOfficial': False, 'inSource': True, 'wrongGenre': False,
+                            'type': 'orphan',
+                            'reason': 'Film sans fichier dans Radarr (hasFile=false)',
+                            'size': os.path.getsize(full_path) if os.path.exists(full_path) else 0
+                        })
+                    continue
+
+                # --- Orphelin : fichier présent mais pas un hardlink vers la source ---
+                src_inodes = _source_inodes(source_path)
+                for vid in video_files:
+                    full_path = os.path.join(movie_path, vid)
+                    try:
+                        dest_stat = os.stat(full_path)
+                        dest_ino = dest_stat.st_ino
+                    except OSError:
+                        continue
+
+                    same_name_src = os.path.join(source_path, vid)
+                    is_hardlink = False
+                    if os.path.isfile(same_name_src):
+                        try:
+                            is_hardlink = os.stat(same_name_src).st_ino == dest_ino
+                        except OSError:
+                            is_hardlink = False
+                    elif dest_ino in src_inodes:
+                        is_hardlink = True
+
+                    if not is_hardlink:
+                        duplicates.append({
+                            'movie': movie_folder, 'title': movie_title,
+                            'genre': genre_folder, 'file': vid, 'path': full_path,
+                            'isOfficial': vid == official, 'inSource': os.path.exists(same_name_src),
+                            'wrongGenre': False,
+                            'type': 'orphan',
+                            'reason': 'Pas un hardlink (copie ou lien cassé)',
+                            'size': dest_stat.st_size
+                        })
+
+                # Skip duplicate/wrong_genre if all videos already flagged as non-hardlink orphans
+                orphan_paths = {d['path'] for d in duplicates
+                                if d.get('movie') == movie_folder and d.get('genre') == genre_folder
+                                and d.get('type') == 'orphan'}
+                remaining_videos = [v for v in video_files
+                                    if os.path.join(movie_path, v) not in orphan_paths]
+                if not remaining_videos:
+                    continue
+
+                allowed_folders = {genre_to_folder[g] for g in movie_genres if g in genre_to_folder}
+                # wrong_genre only applies to genre-mapped folders (not studio/platform)
+                is_wrong_genre = (
+                    genre_folder in genre_folders
+                    and bool(allowed_folders)
+                    and genre_folder not in allowed_folders
+                )
+                # Doublons / mauvais genre sur les vidéos encore valides (hardlinks OK)
+                mkv_like = remaining_videos
+
+                if len(mkv_like) > 1:
+                    for vid in mkv_like:
+                        if vid != official:
+                            full_path = os.path.join(movie_path, vid)
                             duplicates.append({
                                 'movie': movie_folder, 'title': movie_title,
-                                'genre': genre_folder, 'file': mkv, 'path': full_path,
+                                'genre': genre_folder, 'file': vid, 'path': full_path,
                                 'isOfficial': False,
-                                'inSource': os.path.exists(os.path.join(source_path, mkv)),
+                                'inSource': os.path.exists(os.path.join(source_path, vid)),
                                 'wrongGenre': is_wrong_genre,
                                 'type': 'duplicate',
                                 'reason': 'Ancienne version (pas le fichier officiel Radarr)',
                                 'size': os.path.getsize(full_path) if os.path.exists(full_path) else 0
                             })
-                elif len(mkv_files) == 1 and is_wrong_genre:
-                    mkv = mkv_files[0]
-                    full_path = os.path.join(movie_path, mkv)
+                elif len(mkv_like) == 1 and is_wrong_genre:
+                    vid = mkv_like[0]
+                    full_path = os.path.join(movie_path, vid)
                     duplicates.append({
                         'movie': movie_folder, 'title': movie_title,
-                        'genre': genre_folder, 'file': mkv, 'path': full_path,
-                        'isOfficial': mkv == official, 'inSource': True, 'wrongGenre': True,
+                        'genre': genre_folder, 'file': vid, 'path': full_path,
+                        'isOfficial': vid == official, 'inSource': True, 'wrongGenre': True,
                         'type': 'wrong_genre',
                         'reason': f'Mauvais genre ! Devrait être dans : {", ".join(sorted(allowed_folders))}',
                         'correctFolders': list(allowed_folders),
