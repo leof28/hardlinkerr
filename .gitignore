@@ -1,10 +1,11 @@
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
+# Secrets et données locales
 .env
+config/
 *.log
 
-# config
-config/
-venv/
+# Binaires Go
+/hardlinkerr
+*.exe
+*.test
+*.out
+/dist/
