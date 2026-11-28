@@ -1,0 +1,52 @@
+{{define "content"}}
+{{with .Data}}
+<header class="page-head">
+  <div>
+    <h1>Dossiers</h1>
+    <p class="lede">Un dossier = une rangée sur l'accueil Jellyfin. Cochez ce qui doit devenir une rangée et choisissez le nom du dossier.</p>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Type de catégorie">
+  {{$k := .Kind}}{{$d := .}}
+  {{range kinds}}<a href="/folders?kind={{.}}" {{if eq . $k}}aria-current="page"{{end}}>{{kindPlural .}} {{with index $d.Active .}}<b>{{.}}</b>{{end}}</a>{{end}}
+</nav>
+
+{{if .NeedsTMDB}}
+<p class="alert">Les plateformes de streaming viennent de TMDB. <a href="/settings#connexions">Ajoutez une clé API TMDB</a> puis lancez une analyse.</p>
+{{end}}
+
+<form class="mapping" hx-post="/folders" hx-swap="none">
+  <input type="hidden" name="kind" value="{{.Kind}}">
+  <div class="bulkbar sticky">
+    <label class="switch"><input type="checkbox" name="kindOn" value="1" {{if .KindOn}}checked{{end}}><span>{{kindPlural .Kind}} actifs</span></label>
+    <label class="search small-search"><span class="sr">Filtrer</span><input type="search" placeholder="Filtrer" data-filter-rows="#map-rows"></label>
+    <span class="grow"></span>
+    <button type="button" class="btn btn-quiet btn-sm" data-toggle-all="on" data-value="1">Tout cocher</button>
+    <button type="button" class="btn btn-quiet btn-sm" data-toggle-all="on" data-value="0">Tout décocher</button>
+    <button class="btn btn-beam">Enregistrer</button>
+  </div>
+  {{if .Rows}}
+  <table class="table map">
+    <thead><tr><th scope="col">Rangée</th><th scope="col">{{kindLabel .Kind}} (Radarr{{if eq .Kind "platform"}} / TMDB{{end}})</th><th scope="col" class="num">Films</th><th scope="col">Nom du dossier</th></tr></thead>
+    <tbody id="map-rows">
+    {{range $i, $r := .Rows}}
+    <tr data-name="{{$r.Name}}">
+      <td><label class="switch"><input type="checkbox" name="on" value="{{$i}}" {{if $r.Enabled}}checked{{end}}><span class="sr">Activer {{$r.Name}}</span></label></td>
+      <td><input type="hidden" name="name" value="{{$r.Name}}">{{$r.Name}}</td>
+      <td class="num">{{if $r.Count}}{{$r.Count}}{{else}}<span class="muted">0</span>{{end}}</td>
+      <td><input class="input-folder" name="folder_{{$i}}" value="{{$r.Folder}}" aria-label="Dossier pour {{$r.Name}}" spellcheck="false"></td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  <p class="muted small">Deux catégories peuvent partager un dossier (par exemple « Science Fiction » et « Fantasy » vers « SF »). Après l'enregistrement, l'accueil indique combien de hardlinks restent à créer.</p>
+  {{else}}
+  <section class="empty">
+    <h2>Rien à afficher</h2>
+    <p>{{if not .HasPlan}}Lancez une première analyse pour récupérer la liste des {{kindPlural .Kind | printf "%s"}} depuis Radarr.{{else}}Aucun film n'a cette information.{{end}}</p>
+  </section>
+  {{end}}
+</form>
+{{end}}
+{{end}}

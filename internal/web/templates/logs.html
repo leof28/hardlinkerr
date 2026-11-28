@@ -1,0 +1,34 @@
+{{define "content"}}
+{{with .Data}}
+<header class="page-head">
+  <div>
+    <h1>Journal</h1>
+    <p class="lede">Les 1000 dernières opérations : scans, hardlinks, nettoyages, webhooks.</p>
+  </div>
+  <div class="actions">
+    <form hx-post="/logs/clear" hx-swap="none" hx-confirm="Vider le journal ?"><button class="btn btn-quiet">Vider</button></form>
+  </div>
+</header>
+<nav class="tabs" aria-label="Niveau">
+  {{$l := .Level}}
+  <a href="/logs" {{if eq $l ""}}aria-current="page"{{end}}>Tout</a>
+  <a href="/logs?level=success" {{if eq $l "success"}}aria-current="page"{{end}}>Réussites</a>
+  <a href="/logs?level=warning" {{if eq $l "warning"}}aria-current="page"{{end}}>Avertissements</a>
+  <a href="/logs?level=error" {{if eq $l "error"}}aria-current="page"{{end}}>Erreurs</a>
+</nav>
+<ol class="feed feed-full">
+  {{range .Entries}}
+  <li class="lvl-{{.Level}}">
+    <time datetime="{{.Timestamp}}" title="{{.Timestamp}}">{{ago .Time}}</time>
+    <span class="cat">{{.Category}}</span>
+    <span class="msg">{{.Message}}
+      {{with .Details}}{{with index . "errors"}}<details><summary>Détails</summary><pre>{{range .}}{{.}}
+{{end}}</pre></details>{{end}}{{end}}
+    </span>
+  </li>
+  {{else}}
+  <li class="muted">Aucune entrée.</li>
+  {{end}}
+</ol>
+{{end}}
+{{end}}

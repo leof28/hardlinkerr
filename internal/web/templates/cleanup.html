@@ -1,0 +1,157 @@
+{{define "content"}}
+{{with .Data}}
+<header class="page-head">
+  <div>
+    <h1>Nettoyage</h1>
+    <p class="lede">Hardlinks dont la source a disparu, anciennes versions remplacées par Radarr, films rangés au mauvais endroit.</p>
+  </div>
+  <form class="mode" hx-post="/cleanup/mode" hx-swap="none" hx-trigger="change">
+    <span class="mode-label">Mode</span>
+    <div class="seg" role="radiogroup" aria-label="Mode de nettoyage">
+      <label><input type="radio" name="mode" value="manual" {{if not (isAuto .Cleanup)}}checked{{end}}><span>Manuel</span></label>
+      <label><input type="radio" name="mode" value="auto" {{if isAuto .Cleanup}}checked{{end}}><span>Automatique</span></label>
+    </div>
+  </form>
+</header>
+
+<p class="mode-help">
+  {{if isAuto .Cleanup}}
+  Après chaque synchronisation, tout ce qui est listé ici est {{if .Cleanup.Quarantine}}déplacé en quarantaine pendant {{.Cleanup.QuarantineDays}} jours{{else}}supprimé définitivement{{end}}.
+  Un garde-fou bloque l'opération si plus de {{.Cleanup.SafetyPercent}} % des dossiers seraient touchés.
+  {{else}}
+  Rien n'est supprimé sans votre validation. {{if .Cleanup.Quarantine}}Les éléments validés passent {{.Cleanup.QuarantineDays}} jours en quarantaine avant suppression.{{else}}La suppression est définitive (quarantaine désactivée).{{end}}
+  {{end}}
+  <a href="/settings#nettoyage">Réglages</a>
+</p>
+{{if .Safety}}<p class="alert">{{.Safety}}</p>{{end}}
+{{if .LastAuto}}<p class="muted small">Dernier nettoyage automatique : {{.LastAuto}}</p>{{end}}
+
+<nav class="tabs" aria-label="Type">
+  <a href="/cleanup" {{if eq .Tab "movies"}}aria-current="page"{{end}}>Films {{if .Total}}<b>{{.Total}}</b>{{end}}</a>
+  <a href="/cleanup?tab=series" {{if eq .Tab "series"}}aria-current="page"{{end}}>Séries {{if .Series.Issues}}<b>{{len .Series.Issues}}</b>{{end}}</a>
+</nav>
+
+{{if eq .Tab "movies"}}
+  {{if not .HasPlan}}
+  <section class="empty"><h2>Pas encore de scan</h2><p>Lancez une analyse depuis l'accueil.</p></section>
+  {{else if not .Total}}
+  <section class="empty calm">
+    <h2>Tout est propre</h2>
+    <p>Chaque hardlink des dossiers de catégorie correspond à un film présent dans la source et dans Radarr.</p>
+  </section>
+  {{else}}
+  <div class="types">
+    <a href="/cleanup" class="type {{if eq .Type ""}}is-on{{end}}"><span>Tout</span><b>{{.Total}}</b></a>
+    {{$t := .Type}}
+    {{range .Types}}
+    <a href="/cleanup?type={{.Type}}" class="type {{if eq $t .Type}}is-on{{end}}" title="{{.Help}}"><span>{{.Label}}</span><b>{{.Count}}</b></a>
+    {{end}}
+  </div>
+  {{range .Types}}{{if eq $t .Type}}<p class="muted">{{.Help}}</p>{{end}}{{end}}
+
+  <form id="clean-form" hx-post="/cleanup/apply" hx-swap="none"
+        hx-confirm="{{if .Cleanup.Quarantine}}Mettre les éléments sélectionnés en quarantaine ?{{else}}Supprimer définitivement les éléments sélectionnés ?{{end}}">
+    <input type="hidden" name="type" value="{{.Type}}">
+    <div class="bulkbar">
+      <label class="check"><input type="checkbox" data-check-all="id"> <span>Tout sélectionner</span></label>
+      <span class="muted small" data-selected-count>0 sélectionné</span>
+      <span class="grow"></span>
+      <button class="btn btn-danger" type="submit" data-needs-selection disabled>{{if .Cleanup.Quarantine}}Mettre en quarantaine{{else}}Supprimer{{end}} la sélection</button>
+      <button class="btn btn-quiet" type="submit" name="all" value="1">Tout traiter ({{len .Issues}}, {{bytes .TotalSize}})</button>
+    </div>
+    <table class="table issues">
+      <thead><tr><th scope="col"><span class="sr">Sélection</span></th><th scope="col">Film</th><th scope="col">Rangée</th><th scope="col">Problème</th><th scope="col" class="num">Taille</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+      <tbody>
+      {{range .Issues}}
+      <tr>
+        <td><input type="checkbox" name="id" value="{{.ID}}" aria-label="Sélectionner {{.Title}}"></td>
+        <td><span class="title">{{.Title}}</span>{{if .File}}<span class="path">{{.File}}</span>{{end}}</td>
+        <td>{{.Folder}}</td>
+        <td><span class="tag tag-{{.Type}}">{{issueLabel .Type}}</span> <span class="muted small">{{.Reason}}</span>
+          {{if .Correct}}<span class="small">Attendu dans : {{join .Correct ", "}}</span>{{end}}
+          {{if .LastRef}}<span class="tag tag-bad" title="Aucun autre lien vers ces données : la suppression libère réellement l'espace">dernier exemplaire</span>{{end}}</td>
+        <td class="num">{{bytes .Size}}</td>
+        <td><button class="btn btn-quiet btn-sm" type="button" hx-post="/cleanup/ignore" hx-confirm="unset" hx-vals='{"kind":"movies"}' hx-include="next input" hx-swap="none" title="Ne plus proposer ce film au nettoyage">Ignorer</button><input type="hidden" name="name" value="{{.Movie}}" form="none"></td>
+      </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </form>
+  {{end}}
+
+  {{if .Ignored}}
+  <details class="panel fold">
+    <summary>Films ignorés <b>{{len .Ignored}}</b></summary>
+    <ul class="plain">
+      {{range .Ignored}}<li class="row-between"><span>{{.}}</span><form hx-post="/cleanup/unignore" hx-swap="none"><input type="hidden" name="name" value="{{.}}"><button class="btn btn-quiet btn-sm">Ne plus ignorer</button></form></li>{{end}}
+    </ul>
+  </details>
+  {{end}}
+
+  <section class="panel" id="quarantaine">
+    <h2 class="panel-title">Quarantaine</h2>
+    {{if .Trash}}
+    <p class="muted small">Les éléments retirés restent dans <code>.hardlinkerr-trash</code> (invisible pour Jellyfin) et sont purgés après {{.Cleanup.QuarantineDays}} jours. Pour restaurer, déplacez-les à la main à leur place.</p>
+    <ul class="plain kv">{{range .Trash}}<li><span>{{date .Time}} à {{.Time.Format "15:04"}}</span><span>{{plural .Items "vidéo" "vidéos"}}, {{bytes .Size}}</span></li>{{end}}</ul>
+    <form hx-post="/cleanup/trash/purge" hx-swap="none" hx-confirm="Vider la quarantaine ? Les données dont c'était le dernier exemplaire seront perdues.">
+      <input type="hidden" name="all" value="1">
+      <button class="btn btn-danger">Vider la quarantaine ({{bytes .TrashSize}})</button>
+    </form>
+    {{else}}
+    <p class="muted">{{if .Cleanup.Quarantine}}Vide.{{else}}Désactivée : les suppressions sont définitives. <a href="/settings#nettoyage">Activer la quarantaine</a>{{end}}</p>
+    {{end}}
+  </section>
+
+{{else}}
+  {{if not .SeriesOn}}
+  <section class="empty">
+    <h2>Vérification des séries désactivée</h2>
+    <p>Elle repère, dans le dossier « Check », les séries qui n'existent plus dans Sonarr ni dans le dossier source.</p>
+    <a class="btn btn-beam" href="/settings#series">Activer dans les paramètres</a>
+  </section>
+  {{else}}
+  <div class="bulkbar">
+    <span class="muted">{{if .SeriesAt.IsZero}}Jamais vérifié.{{else}}Vérifié {{ago .SeriesAt}}, {{plural .Series.Checked "dossier" "dossiers"}}{{if not .Series.SonarrOK}}, sans Sonarr{{end}}.{{end}}</span>
+    <span class="grow"></span>
+    <button class="btn btn-quiet" hx-post="/cleanup/series/check" hx-swap="none">Vérifier maintenant</button>
+  </div>
+  {{if .Series.Warning}}<p class="alert">{{.Series.Warning}}</p>{{end}}
+  {{if .Series.Issues}}
+  <form hx-post="/cleanup/series/apply" hx-swap="none" hx-confirm="Supprimer les dossiers de séries sélectionnés ?">
+    <div class="bulkbar">
+      <label class="check"><input type="checkbox" data-check-all="id"> <span>Tout sélectionner</span></label>
+      <span class="muted small" data-selected-count>0 sélectionné</span>
+      <span class="grow"></span>
+      <button class="btn btn-danger" data-needs-selection disabled>Supprimer la sélection</button>
+    </div>
+    <table class="table issues">
+      <thead><tr><th scope="col"><span class="sr">Sélection</span></th><th scope="col">Série</th><th scope="col">Raison</th><th scope="col" class="num">Épisodes</th><th scope="col" class="num">Taille</th><th></th></tr></thead>
+      <tbody>
+      {{range .Series.Issues}}
+      <tr>
+        <td><input type="checkbox" name="id" value="{{.ID}}" aria-label="Sélectionner {{.Series}}"></td>
+        <td><span class="title">{{.Series}}</span><span class="path">{{.Path}}</span></td>
+        <td class="muted">{{.Reason}}</td>
+        <td class="num">{{.FileCount}}</td>
+        <td class="num">{{bytes .Size}}</td>
+        <td><button class="btn btn-quiet btn-sm" type="button" hx-post="/cleanup/ignore" hx-confirm="unset" hx-vals='{"kind":"series"}' hx-include="next input" hx-swap="none">Ignorer</button><input type="hidden" name="name" value="{{.Series}}" form="none"></td>
+      </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </form>
+  {{else if not .SeriesAt.IsZero}}
+  <section class="empty calm"><h2>Aucune série orpheline</h2></section>
+  {{end}}
+  {{if .IgnoredS}}
+  <details class="panel fold">
+    <summary>Séries ignorées <b>{{len .IgnoredS}}</b></summary>
+    <ul class="plain">
+      {{range .IgnoredS}}<li class="row-between"><span>{{.}}</span><form hx-post="/cleanup/unignore" hx-swap="none"><input type="hidden" name="kind" value="series"><input type="hidden" name="name" value="{{.}}"><button class="btn btn-quiet btn-sm">Ne plus ignorer</button></form></li>{{end}}
+    </ul>
+  </details>
+  {{end}}
+  {{end}}
+{{end}}
+{{end}}
+{{end}}

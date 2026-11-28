@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>{{.Title}} — hardlinkerr</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+<script src="/static/sse.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<div class="shell">
+  <aside class="rail">
+    <a class="brand" href="/" aria-label="hardlinkerr, accueil">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="7" width="26" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h26M3 20h26" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="2.4" fill="var(--beam)"/></svg>
+      <span>hardlinkerr</span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a href="/" {{if eq .Nav "dashboard"}}aria-current="page"{{end}}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Rangées</a>
+      <a href="/library" {{if eq .Nav "library"}}aria-current="page"{{end}}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="16" rx="1"/><rect x="14" y="4" width="6" height="16" rx="1"/></svg>Bibliothèque</a>
+      <a href="/cleanup" {{if eq .Nav "cleanup"}}aria-current="page"{{end}}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>Nettoyage{{if .Issues}}<b class="badge" aria-label="{{.Issues}} à nettoyer">{{.Issues}}</b>{{end}}</a>
+      <a href="/folders" {{if eq .Nav "folders"}}aria-current="page"{{end}}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Dossiers</a>
+      <a href="/settings" {{if eq .Nav "settings"}}aria-current="page"{{end}}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Paramètres</a>
+      <a href="/logs" {{if eq .Nav "logs"}}aria-current="page"{{end}}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h4"/></svg>Journal</a>
+    </nav>
+    <div class="rail-foot">
+      {{if .DryRun}}<span class="pill pill-warn" title="Aucune modification n'est écrite sur le disque">Simulation</span>{{end}}
+      <span class="muted small">{{if .Version}}v{{.Version}}{{end}}</span>
+    </div>
+  </aside>
+
+  <div class="stage">
+    <div class="live" hx-ext="sse" sse-connect="/events">
+      <div id="job" sse-swap="job">{{template "job" .Job}}</div>
+      <div id="sse-done" sse-swap="done" hidden></div>
+    </div>
+    {{if .Setup}}
+    <div class="setup" role="status">
+      <strong>Encore une étape avant le premier scan.</strong>
+      {{range .Setup}}{{if eq . "Radarr"}}<a href="/settings#connexions">Connecter Radarr</a>{{else}}<a href="/folders">Choisir les genres à afficher</a>{{end}}{{end}}
+    </div>
+    {{end}}
+    <main id="main" tabindex="-1" {{if .Live}}data-live{{end}}>
+      {{template "content" .}}
+    </main>
+  </div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+<dialog id="drawer" aria-label="Détail du film"><div id="drawer-body"></div></dialog>
+<dialog id="confirm" aria-labelledby="confirm-text">
+  <form method="dialog">
+    <p id="confirm-text"></p>
+    <div class="row-end">
+      <button value="cancel" class="btn btn-quiet">Annuler</button>
+      <button value="ok" class="btn btn-danger" id="confirm-ok">Confirmer</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

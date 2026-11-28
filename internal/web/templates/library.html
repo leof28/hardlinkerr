@@ -1,0 +1,71 @@
+{{define "content"}}
+{{with .Data}}
+<header class="page-head">
+  <div>
+    <h1>Bibliothèque</h1>
+    <p class="lede">Chaque film du dossier source et les rangées où il doit apparaître.</p>
+  </div>
+</header>
+
+{{if not .HasPlan}}
+<section class="empty"><h2>Pas encore de données</h2><p>Lancez un scan depuis l'accueil pour remplir la bibliothèque.</p><a class="btn btn-beam" href="/">Aller à l'accueil</a></section>
+{{else}}
+<form class="filters" hx-get="/library" hx-target="#results" hx-select="#results" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="input from:#q delay:250ms, change">
+  <label class="search">
+    <span class="sr">Rechercher</span>
+    <input id="q" type="search" name="q" value="{{.Q}}" placeholder="Rechercher un film" autocomplete="off">
+  </label>
+  <div class="seg" role="radiogroup" aria-label="État">
+    {{$s := .State}}
+    <label><input type="radio" name="state" value="" {{if eq $s ""}}checked{{end}}><span>Tous <b>{{num (index .Counts "all")}}</b></span></label>
+    <label><input type="radio" name="state" value="todo" {{if eq $s "todo"}}checked{{end}}><span>À lier <b>{{num (index .Counts "todo")}}</b></span></label>
+    <label><input type="radio" name="state" value="ok" {{if eq $s "ok"}}checked{{end}}><span>Complets <b>{{num (index .Counts "ok")}}</b></span></label>
+    <label><input type="radio" name="state" value="none" {{if eq $s "none"}}checked{{end}}><span>Sans rangée <b>{{num (index .Counts "none")}}</b></span></label>
+    <label><input type="radio" name="state" value="issues" {{if eq $s "issues"}}checked{{end}}><span>À nettoyer <b>{{num (index .Counts "issues")}}</b></span></label>
+    {{if .Jelly}}<label><input type="radio" name="state" value="unwatched" {{if eq $s "unwatched"}}checked{{end}}><span>Jamais vus</span></label>{{end}}
+  </div>
+  <select name="folder" aria-label="Rangée">
+    <option value="">Toutes les rangées</option>
+    {{$f := .Folder}}{{range .Folders}}<option {{if eq . $f}}selected{{end}}>{{.}}</option>{{end}}
+  </select>
+  <select name="sort" aria-label="Tri">
+    <option value="">Ajout récent</option>
+    <option value="title" {{if eq .Sort "title"}}selected{{end}}>Titre</option>
+    <option value="size" {{if eq .Sort "size"}}selected{{end}}>Taille</option>
+    {{if .Jelly}}<option value="watched" {{if eq .Sort "watched"}}selected{{end}}>Plus vus</option>{{end}}
+  </select>
+</form>
+
+<div id="results">
+<p class="result-count">{{plural .Total "film" "films"}}{{if gt .Pages 1}}, page {{.Page}} sur {{.Pages}}{{end}}</p>
+
+{{if .Rows}}
+<table class="table lib">
+  <thead><tr><th scope="col"><span class="sr">Affiche</span></th><th scope="col">Film</th><th scope="col">Rangées</th><th scope="col" class="num">Taille</th>{{if .Jelly}}<th scope="col" class="num">Vus</th>{{end}}<th scope="col">État</th></tr></thead>
+  <tbody>
+  {{range .Rows}}
+  <tr class="clickable" hx-get="/library/movie?key={{.SourceDir | urlquery}}" hx-target="#drawer-body" tabindex="0">
+    <td class="cell-poster">{{if .Poster}}<img src="{{thumb .Poster "w92"}}" alt="" loading="lazy" width="36" height="54">{{else}}<span class="ph"></span>{{end}}</td>
+    <td><span class="title">{{.Title}}</span>{{if .Year}} <span class="muted">{{.Year}}</span>{{end}}{{if .Issues}} <span class="tag tag-warn">{{.Issues}} à nettoyer</span>{{end}}</td>
+    <td class="cell-targets">{{range .Targets}}<span class="dot dot-{{.State}}" title="{{.Folder}} : {{stateLabel .State}} ({{.Have}}/{{.Want}})">{{.Folder}}</span>{{else}}<span class="muted">—</span>{{end}}</td>
+    <td class="num">{{bytes .Size}}</td>
+    {{if $.Data.Jelly}}<td class="num">{{if .WatchDates}}{{len .WatchDates}}{{else}}<span class="muted">0</span>{{end}}</td>{{end}}
+    <td>{{template "chip" .State}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{if gt .Pages 1}}
+<nav class="pager" aria-label="Pages">
+  {{if .PrevURL}}<a href="{{.PrevURL}}" class="btn btn-quiet btn-sm">Page précédente</a>{{end}}
+  {{if .NextURL}}<a href="{{.NextURL}}" class="btn btn-quiet btn-sm">Page suivante</a>{{end}}
+</nav>
+{{end}}
+{{else}}
+<p class="empty-inline">Aucun film ne correspond. Essayez un autre filtre ou videz la recherche.</p>
+{{end}}
+</div>
+{{end}}
+{{end}}
+{{end}}

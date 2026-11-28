@@ -1,0 +1,103 @@
+{{define "content"}}
+{{with .Data}}{{$c := .C}}{{$sec := .Secret}}
+<header class="page-head">
+  <div>
+    <h1>Paramètres</h1>
+    <p class="lede">Enregistrés dans <code>{{.Path}}</code>. Les variables d'environnement restent prioritaires au démarrage.</p>
+  </div>
+</header>
+
+<form class="settings" hx-post="/settings" hx-swap="none">
+  <nav class="toc" aria-label="Sections">
+    <a href="#connexions">Connexions</a><a href="#chemins">Chemins</a><a href="#automatisation">Automatisation</a><a href="#nettoyage">Nettoyage</a><a href="#series">Séries</a><a href="#webhooks">Webhooks</a><a href="#performances">Performances</a>
+  </nav>
+
+  <section id="connexions" class="panel">
+    <h2 class="panel-title">Connexions</h2>
+    <fieldset class="svc">
+      <legend>Radarr <span class="muted small">obligatoire</span></legend>
+      <label>URL <input name="radarrUrl" value="{{$c.RadarrURL}}" placeholder="http://192.168.1.10:7878" spellcheck="false"></label>
+      <label>Clé API <input name="radarrApiKey" value="{{call $sec $c.RadarrAPIKey}}" autocomplete="off" spellcheck="false"></label>
+      <div class="svc-test"><button type="button" class="btn btn-quiet btn-sm" hx-post="/settings/test/radarr" hx-include="closest fieldset" hx-target="next .test-slot" hx-swap="innerHTML">Tester</button><span class="test-slot"></span></div>
+    </fieldset>
+    <fieldset class="svc">
+      <legend>TMDB <span class="muted small">plateformes de streaming</span></legend>
+      <label>Clé API (v3) <input name="tmdbApiKey" value="{{call $sec $c.TMDBAPIKey}}" autocomplete="off" spellcheck="false"></label>
+      <label>Pays <input name="tmdbCountry" value="{{$c.TMDBCountry}}" maxlength="2" class="input-xs"></label>
+      <label>Cache (jours) <input name="tmdbCacheDays" type="number" min="1" max="90" value="{{$c.TMDBCacheDays}}" class="input-xs"></label>
+      <div class="svc-test"><button type="button" class="btn btn-quiet btn-sm" hx-post="/settings/test/tmdb" hx-include="closest fieldset" hx-target="next .test-slot" hx-swap="innerHTML">Tester</button><span class="test-slot"></span></div>
+    </fieldset>
+    <fieldset class="svc">
+      <legend>Sonarr <span class="muted small">séries orphelines</span></legend>
+      <label>URL <input name="sonarrUrl" value="{{$c.SonarrURL}}" placeholder="http://192.168.1.10:8989" spellcheck="false"></label>
+      <label>Clé API <input name="sonarrApiKey" value="{{call $sec $c.SonarrAPIKey}}" autocomplete="off" spellcheck="false"></label>
+      <div class="svc-test"><button type="button" class="btn btn-quiet btn-sm" hx-post="/settings/test/sonarr" hx-include="closest fieldset" hx-target="next .test-slot" hx-swap="innerHTML">Tester</button><span class="test-slot"></span></div>
+    </fieldset>
+    <fieldset class="svc">
+      <legend>Jellystat <span class="muted small">historique de visionnage</span></legend>
+      <label>URL <input name="jellystatUrl" value="{{$c.JellystatURL}}" placeholder="http://192.168.1.10:3000" spellcheck="false"></label>
+      <label>Clé API <input name="jellystatApiKey" value="{{call $sec $c.JellystatAPIKey}}" autocomplete="off" spellcheck="false"></label>
+      <div class="svc-test"><button type="button" class="btn btn-quiet btn-sm" hx-post="/settings/test/jellystat" hx-include="closest fieldset" hx-target="next .test-slot" hx-swap="innerHTML">Tester</button><span class="test-slot"></span></div>
+    </fieldset>
+  </section>
+
+  <section id="chemins" class="panel">
+    <h2 class="panel-title">Chemins</h2>
+    <p class="muted small">Le dossier source et la racine médias doivent être sur le même volume : un hardlink ne traverse pas les systèmes de fichiers.</p>
+    <div class="grid2">
+      <label>Dossier source des films <input name="sourceRoot" value="{{$c.SourceRoot}}" spellcheck="false"><small>Là où Radarr range les films (« A trier »).</small></label>
+      <label>Racine médias <input name="mediaRoot" value="{{$c.MediaRoot}}" spellcheck="false"><small>Les dossiers de rangée sont créés ici.</small></label>
+      <label>Propriétaire (UID) <input name="ownerUser" value="{{$c.OwnerUser}}" class="input-sm" inputmode="numeric"><small>Appliqué aux dossiers créés.</small></label>
+      <label>Groupe (GID) <input name="ownerGroup" value="{{$c.OwnerGroup}}" class="input-sm" inputmode="numeric"></label>
+    </div>
+  </section>
+
+  <section id="automatisation" class="panel">
+    <h2 class="panel-title">Automatisation</h2>
+    <label class="switch"><input type="checkbox" name="autoSync" {{if $c.AutoSync.Enabled}}checked{{end}}><span>Synchroniser automatiquement</span></label>
+    <label>Planning (cron) <input name="autoSyncCron" value="{{$c.AutoSync.CronSchedule}}" class="input-sm" spellcheck="false"><small>« 0 */6 * * * » = toutes les 6 heures. Les webhooks Radarr déclenchent en plus une synchro immédiate du film concerné.</small></label>
+    {{if .Jobs}}<ul class="plain kv small">{{range .Jobs}}<li><span>{{.Name}}</span><span>{{until .Next}}</span></li>{{end}}</ul>{{end}}
+  </section>
+
+  <section id="nettoyage" class="panel">
+    <h2 class="panel-title">Nettoyage des orphelins</h2>
+    <div class="choice">
+      <label><input type="radio" name="cleanupMode" value="manual" {{if not (isAuto $c.Cleanup)}}checked{{end}}><span><strong>Manuel</strong> Le scan liste les orphelins, vous validez dans « Nettoyage ».</span></label>
+      <label><input type="radio" name="cleanupMode" value="auto" {{if isAuto $c.Cleanup}}checked{{end}}><span><strong>Automatique</strong> Les orphelins sont retirés après chaque synchronisation (manuelle, cron ou webhook).</span></label>
+    </div>
+    <label class="switch"><input type="checkbox" name="quarantine" {{if $c.Cleanup.Quarantine}}checked{{end}}><span>Quarantaine avant suppression définitive</span></label>
+    <div class="grid2">
+      <label>Durée de quarantaine (jours) <input name="quarantineDays" type="number" min="1" max="365" value="{{$c.Cleanup.QuarantineDays}}" class="input-xs"></label>
+      <label>Garde-fou (%) <input name="safetyPercent" type="number" min="1" max="100" value="{{$c.Cleanup.SafetyPercent}}" class="input-xs"><small>Le mode automatique s'arrête si plus de ce pourcentage de dossiers seraient supprimés (source démontée, Radarr en panne…).</small></label>
+    </div>
+  </section>
+
+  <section id="series" class="panel">
+    <h2 class="panel-title">Séries</h2>
+    <label class="switch"><input type="checkbox" name="seriesCheck" {{if $c.SeriesCheck.Enabled}}checked{{end}}><span>Détecter les séries orphelines</span></label>
+    <div class="grid2">
+      <label>Dossier source des séries <input name="seriesSourceRoot" value="{{$c.SeriesSourceRoot}}" spellcheck="false"></label>
+      <label>Dossier à vérifier (Check) <input name="seriesCheckRoot" value="{{$c.SeriesCheckRoot}}" spellcheck="false"></label>
+    </div>
+    <label class="switch"><input type="checkbox" name="seriesAuto" {{if $c.SeriesAutoCheck.Enabled}}checked{{end}}><span>Vérifier automatiquement</span></label>
+    <label>Planning (cron) <input name="seriesCron" value="{{$c.SeriesAutoCheck.CronSchedule}}" class="input-sm" spellcheck="false"><small>La suppression des séries reste toujours manuelle.</small></label>
+  </section>
+
+  <section id="webhooks" class="panel">
+    <h2 class="panel-title">Webhooks</h2>
+    <label class="switch"><input type="checkbox" name="webhookEnabled" {{if $c.WebhookEnabled}}checked{{end}}><span>Accepter les webhooks</span></label>
+    <label>Secret <input name="webhookSecret" value="{{call $sec $c.WebhookSecret}}" autocomplete="off" spellcheck="false"><small>Envoyé dans l'en-tête <code>X-Webhook-Secret</code> ou le paramètre <code>?secret=</code>.</small></label>
+    <p class="small">Dans Radarr : Paramètres → Connexions → Webhook, URL <code>http://&lt;nas&gt;:5550/api/webhook/radarr</code>, événements « Import », « Upgrade », « Renommage » et « Suppression ».</p>
+  </section>
+
+  <section id="performances" class="panel">
+    <h2 class="panel-title">Performances</h2>
+    <label>Tâches parallèles <input name="workers" type="number" min="1" max="64" value="{{$c.Workers}}" class="input-xs"><small>Lectures disque simultanées pendant le scan. 8 convient à un NAS ; montez à 16–32 sur SSD.</small></label>
+  </section>
+
+  <div class="savebar">
+    <button class="btn btn-beam">Enregistrer les paramètres</button>
+  </div>
+</form>
+{{end}}
+{{end}}

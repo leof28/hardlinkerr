@@ -1,0 +1,105 @@
+{{define "job"}}
+{{if .Running}}
+<div class="job job-run" role="status" aria-live="polite">
+  <div class="beam" {{if ge .Percent 0}}style="--p:{{.Percent}}%"{{else}}data-indeterminate{{end}}></div>
+  <div class="job-line">
+    <span class="job-label">{{.Label}}</span>
+    <span class="job-phase">{{.Phase}}{{if gt .Total 0}} — {{num .Done}} / {{num .Total}}{{end}}</span>
+    <span class="job-time">{{seconds .Elapsed}}</span>
+    <button class="btn btn-quiet btn-sm" hx-post="/actions/cancel" hx-swap="none">Annuler</button>
+  </div>
+</div>
+{{else if .Label}}
+<div class="job job-done {{if .Err}}job-err{{end}}" role="status">
+  <div class="job-line">
+    <span class="job-label">{{if .Err}}Échec — {{.Label}}{{else}}{{.Label}}{{end}}</span>
+    <span class="job-phase">{{if .Err}}{{.Err}}{{else}}{{.Summary}}{{end}}</span>
+    <span class="job-time">{{ago .Finished}}</span>
+  </div>
+</div>
+{{else}}<div class="job job-idle"></div>{{end}}
+{{end}}
+
+{{define "chip"}}<span class="chip chip-{{.}}">{{stateLabel .}}</span>{{end}}
+
+{{define "test"}}<span class="test {{if .OK}}test-ok{{else}}test-ko{{end}}" role="status">{{if .OK}}Connecté — {{.Msg}}{{else}}{{.Msg}}{{end}}</span>{{end}}
+
+{{define "movie"}}
+{{with .View}}
+<article class="sheet">
+  <header class="sheet-head">
+    {{if .Poster}}<img class="sheet-poster" src="{{thumb .Poster "w342"}}" alt="" width="140" height="210">{{else}}<div class="sheet-poster ph"></div>{{end}}
+    <div>
+      <h2>{{.Title}}{{if .Year}} <span class="muted">{{.Year}}</span>{{end}}</h2>
+      {{if and .OriginalTitle (ne .OriginalTitle .Title)}}<p class="muted">{{.OriginalTitle}}</p>{{end}}
+      <p class="sheet-meta">
+        {{template "chip" .State}}
+        <span>{{bytes .Size}}</span>
+        {{if .Studio}}<span>{{.Studio}}</span>{{end}}
+      </p>
+      {{if .Genres}}<p class="tags">{{range .Genres}}<span class="tag">{{.}}</span>{{end}}</p>{{end}}
+      {{if .Platforms}}<p class="tags">{{range .Platforms}}<span class="tag tag-plat">{{.}}</span>{{end}}</p>{{end}}
+    </div>
+    <button class="sheet-close" data-close aria-label="Fermer">×</button>
+  </header>
+
+  <section>
+    <h3>Rangées Jellyfin</h3>
+    {{if .Targets}}
+    <ul class="targets">
+      {{range .Targets}}
+      <li>
+        <span class="t-folder">{{.Folder}}</span>
+        <span class="muted small">{{join .Categories ", "}}</span>
+        <span class="t-count">{{.Have}}/{{.Want}}</span>
+        {{template "chip" .State}}
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <p class="muted">Aucun genre, studio ou plateforme de ce film n'est associé à un dossier. <a href="/folders">Configurer les dossiers</a></p>
+    {{end}}
+  </section>
+{{end}}
+
+  {{if .Extra}}
+  <section>
+    <h3>Présent aussi dans</h3>
+    <p>{{range .Extra}}<span class="tag tag-warn">{{.}}</span> {{end}}</p>
+    <p class="muted small">Ces dossiers ne correspondent plus au film : ils apparaissent dans <a href="/cleanup">Nettoyage</a>.</p>
+  </section>
+  {{end}}
+
+  {{if .Issues}}
+  <section>
+    <h3>À nettoyer</h3>
+    <ul class="plain">{{range .Issues}}<li><span class="tag tag-warn">{{issueLabel .Type}}</span> {{.Folder}}{{if .File}} / {{.File}}{{end}} <span class="muted small">{{.Reason}}</span></li>{{end}}</ul>
+  </section>
+  {{end}}
+
+  {{with .View}}
+  {{if .WatchDates}}
+  <section>
+    <h3>Visionnages <span class="muted">{{len .WatchDates}}</span></h3>
+    <p class="muted small">{{range $i, $d := .WatchDates}}{{if lt $i 6}}{{with parseTime $d}}{{date .}}{{else}}{{$d}}{{end}}{{if lt $i 5}}, {{end}}{{end}}{{end}}</p>
+  </section>
+  {{end}}
+  <section>
+    <h3>Source</h3>
+    <p class="path">{{$.Source}}</p>
+    {{if .VideoName}}<p class="path muted">{{.VideoName}}</p>{{end}}
+  </section>
+  {{end}}
+
+  <footer class="sheet-foot">
+    {{if gt .Pending 0}}
+    <form hx-post="/actions/link" hx-swap="none" data-close-on-submit>
+      <input type="hidden" name="key" value="{{.View.SourceDir}}">
+      <button class="btn btn-beam">Créer {{plural .Pending "lien manquant" "liens manquants"}}</button>
+    </form>
+    {{else}}
+    <span class="muted">Tous les hardlinks de ce film sont en place.</span>
+    {{end}}
+  </footer>
+</article>
+{{end}}

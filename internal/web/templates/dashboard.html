@@ -1,0 +1,99 @@
+{{define "content"}}
+{{with .Data}}
+<header class="page-head">
+  <div>
+    <h1>Vos rangées Jellyfin</h1>
+    {{if .Index}}
+    <p class="lede">
+      {{num .Plan.Stats.Movies}} films dans la source, répartis dans {{len .Shelves}} rangées.
+      Dernier scan {{ago .Index.Scanned}} en {{seconds .Index.Duration}}.
+    </p>
+    {{end}}
+  </div>
+  <div class="actions">
+    <button class="btn btn-quiet" hx-post="/actions/sync" hx-vals='{"mode":"analyze"}' hx-swap="none" title="Rescanne Radarr et les dossiers sans rien modifier">Analyser</button>
+    <button class="btn btn-beam" hx-post="/actions/sync" hx-swap="none" title="Scanne, crée les hardlinks manquants{{if isAuto .Cleanup}} et nettoie les orphelins{{end}}">Synchroniser</button>
+  </div>
+</header>
+
+{{if not .Plan}}
+<section class="empty">
+  <h2>Aucun scan pour l'instant</h2>
+  <p>Le premier scan lit Radarr et indexe le dossier source et les dossiers de genre. Il ne modifie rien.</p>
+  <button class="btn btn-beam" hx-post="/actions/sync" hx-vals='{"mode":"analyze"}' hx-swap="none">Lancer le premier scan</button>
+</section>
+{{else}}
+
+<div class="dash">
+  <section class="shelves" aria-label="Aperçu des rangées">
+    {{if not .Shelves}}
+    <div class="empty">
+      <h2>Aucune rangée active</h2>
+      <p>Choisissez quels genres, studios ou plateformes deviennent un dossier, donc une rangée sur l'accueil Jellyfin.</p>
+      <a class="btn btn-beam" href="/folders">Choisir les dossiers</a>
+    </div>
+    {{end}}
+    {{range .Shelves}}
+    <article class="shelf">
+      <header class="shelf-head">
+        <h2><a href="/library?folder={{.Folder}}">{{.Folder}}</a></h2>
+        <span class="shelf-kind">{{range $i, $k := .Kinds}}{{if $i}}, {{end}}{{kindLabel $k}}{{end}}</span>
+        <span class="shelf-count">{{plural .Movies "film" "films"}}</span>
+        {{if .Pending}}<a class="shelf-pending" href="/library?folder={{.Folder}}&state=todo">{{.Pending}} à lier</a>{{end}}
+        <span class="gauge" role="img" aria-label="{{pct .Linked .Movies}} % liés"><span style="width:{{pct .Linked .Movies}}%"></span></span>
+      </header>
+      <div class="strip">
+        {{range .Posters}}
+        <button class="poster" hx-get="/library/movie?key={{.SourceDir | urlquery}}" hx-target="#drawer-body" title="{{.Title}}{{if .Year}} ({{.Year}}){{end}}">
+          <span class="poster-title" aria-hidden="true">{{.Title}}</span>
+          <img src="{{thumb .Poster "w154"}}" alt="{{.Title}}" loading="lazy" width="92" height="138" data-hide-broken>
+        </button>
+        {{end}}
+        {{if gt .Movies (len .Posters)}}<a class="poster poster-more" href="/library?folder={{.Folder}}">+{{sub .Movies (len .Posters)}}</a>{{end}}
+      </div>
+    </article>
+    {{end}}
+  </section>
+
+  <aside class="side">
+    <section class="panel">
+      <h2 class="panel-title">État de la bibliothèque</h2>
+      {{with .Plan.Stats}}
+      <dl class="tally">
+        <div><dt><a href="/library?state=ok">Complets</a></dt><dd class="c-ok">{{num .Complete}}</dd></div>
+        <div><dt><a href="/library?state=todo">À lier</a></dt><dd class="{{if add .Partial .Missing}}c-warn{{end}}">{{num (add .Partial .Missing)}}</dd></div>
+        <div><dt><a href="/cleanup">À nettoyer</a></dt><dd class="{{if .Issues}}c-bad{{end}}">{{num .Issues}}</dd></div>
+        <div><dt><a href="/library?state=none">Sans rangée</a></dt><dd>{{num .Uncategorized}}</dd></div>
+        {{if .Unknown}}<div><dt>Inconnus de Radarr</dt><dd>{{num .Unknown}}</dd></div>{{end}}
+      </dl>
+      {{if .PendingLinks}}
+      <button class="btn btn-beam btn-block" hx-post="/actions/link" hx-swap="none">Créer {{plural .PendingLinks "hardlink" "hardlinks"}}</button>
+      {{end}}
+      <p class="saved"><strong>{{bytes .SavedBytes}}</strong> partagés par {{num .Links}} hardlinks : c'est l'espace que des copies auraient pris.</p>
+      {{end}}
+      {{range .Index.Warnings}}<p class="warn-line">{{.}}</p>{{end}}
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Automatisation</h2>
+      <ul class="plain kv">
+        <li><span>Synchronisation</span><span>{{if .AutoSync}}{{until .NextSync}}{{else}}<a href="/settings#automatisation">désactivée</a>{{end}}</span></li>
+        <li><span>Nettoyage</span><span>{{if isAuto .Cleanup}}automatique{{else}}manuel{{end}}{{if .Cleanup.Quarantine}}, quarantaine {{.Cleanup.QuarantineDays}} j{{end}}</span></li>
+        {{if .TrashN}}<li><span>En quarantaine</span><span><a href="/cleanup#quarantaine">{{plural .TrashN "fichier" "fichiers"}}, {{bytes .TrashSize}}</a></span></li>{{end}}
+      </ul>
+      {{if .LastAuto}}<p class="muted small">{{.LastAuto}}</p>{{end}}
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Dernières opérations <a class="small" href="/logs">Journal complet</a></h2>
+      <ol class="feed">
+        {{range .Activity}}
+        <li class="lvl-{{.Level}}"><time>{{ago .Time}}</time><span>{{.Message}}</span></li>
+        {{else}}<li class="muted">Rien pour l'instant.</li>{{end}}
+      </ol>
+    </section>
+  </aside>
+</div>
+{{end}}
+{{end}}
+{{end}}

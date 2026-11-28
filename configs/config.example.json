@@ -1,0 +1,29 @@
+{
+  "radarrUrl": "http://192.168.1.100:7878",
+  "radarrApiKey": "CHANGE_ME",
+  "sourceRoot": "/media/movies/A trier",
+  "mediaRoot": "/media/movies",
+  "ownerUser": "1000",
+  "ownerGroup": "1000",
+  "enableGenres": true,
+  "enableStudios": true,
+  "enablePlatforms": false,
+  "genreMapping": {
+    "Action": { "enabled": true, "folder": "Action" },
+    "Science Fiction": { "enabled": true, "folder": "Sci-Fi" },
+    "Animation": { "enabled": true, "folder": "Animation" }
+  },
+  "studioMapping": {
+    "Pixar": { "enabled": true, "folder": "Pixar" }
+  },
+  "platformMapping": {},
+  "tmdbApiKey": "",
+  "tmdbCountry": "FR",
+  "tmdbCacheDays": 7,
+  "autoSync": { "enabled": true, "cronSchedule": "0 */6 * * *" },
+  "cleanup": { "mode": "manual", "quarantine": true, "quarantineDays": 14, "safetyPercent": 25 },
+  "webhookEnabled": true,
+  "webhookSecret": "",
+  "seriesCheck": { "enabled": false },
+  "workers": 8
+}

@@ -1,123 +1,85 @@
-# 🔗 Hardlink Manager
+# hardlinkerr
 
-> **⚠️ 100% Vibe Code** — This project was entirely built using AI (Claude). I'm not a developer at all. C'est 100% vibe codé, je ne suis pas codeur. Use at your own risk, no guarantees, no support promised. It works for me though!
+Range automatiquement les films Radarr dans des **dossiers de genre, de studio ou de plateforme** grâce à des hardlinks, pour que chaque dossier devienne **une rangée sur l'accueil Jellyfin**, sans dupliquer un seul octet. Il nettoie aussi les hardlinks devenus orphelins.
 
-A web dashboard to manage hardlinks between your media source folder and genre folders, with Radarr, Sonarr, and Jellystat integration. Built for self-hosted NAS setups (Synology, QNAP, TrueNAS, Unraid, etc.).
-
----
-
-## 🇫🇷 / 🇬🇧 Language
-
-The interface supports **French and English**. Switch with the button in the top-right corner of the UI. Your preference is saved in the browser.
-
----
-
-## ✨ Features
-
-- 🎬 **Hardlink management** — Creates hardlinks from source to genre folders (Radarr metadata)
-- 📺 **Sonarr integration** — Detects orphan series in your check folder
-- 📊 **Jellystat integration** — Shows watch count and history per movie ("Vu" / "Non vu")
-- 🚀 **High Performance** — Now uses an internal SQLite database for instant UI loading
-- 🔔 **Webhooks** — Auto-create hardlinks on Radarr/Jellyfin events
-- ⏰ **Cron automation** — Schedule hardlink creation and orphan checks
-- 🔍 **Duplicate/orphan detection** — Find wrong-genre or orphaned files
-- 🚫 **Exclusion lists** — Ignore movies/series you don't want flagged
-- 📋 **Activity log** — Full log of all operations
-
----
-
-## 🚀 Deploy on your NAS
-
-### Prerequisites
-
-- Docker and Docker Compose installed on your NAS
-- Your media files must be on the **same filesystem** as your genre folders (required for hardlinks)
-
-### Step 1 — Edit `docker-compose.yml`
-
-Create a `docker-compose.yml` file and update **every value** marked with variables like `${MEDIA_PATH}` or setup an `.env` file:
-
-```yaml
-version: '3.8'
-
-services:
-  hardlinkerr:
-    image: ghcr.io/leof28/hardlinkerr:latest
-    container_name: hardlinkerr
-    ports:
-      - "5550:5000"
-    volumes:
-      - /YOUR/MEDIA/PATH:/media          # Path to your media root on the NAS
-      - /YOUR/MEDIA/PATH/config:/app/config  # Where config will be stored
-    environment:
-      - RADARR_URL=http://YOUR_NAS_IP:7878   # IP of your NAS (e.g. 192.168.1.100)
-      - API_KEY=YOUR_RADARR_API_KEY          # Found in Radarr → Settings → General
-      - SOURCE_ROOT=/media/movies/Unsorted   # Where new movies land (inside container)
-      - MEDIA_ROOT=/media/movies             # Root of your library (inside container)
-      - OWNER_USER=1000   # Run: id -u   on your NAS to get your UID
-      - OWNER_GROUP=1000  # Run: id -g   on your NAS to get your GID
-      - TZ=Europe/Paris   # Your timezone
-    restart: unless-stopped
+```text
+/media/movies/A trier/Matrix (1999)/Matrix.mkv   ← fichier source (Radarr)
+/media/movies/Sci-Fi/Matrix (1999)/Matrix.mkv    ← hardlink → rangée « Sci-Fi »
+/media/movies/Action/Matrix (1999)/Matrix.mkv    ← hardlink → rangée « Action »
 ```
 
-> **Important:** `SOURCE_ROOT` and `MEDIA_ROOT` must be on the **same filesystem** (same volume mount) for hardlinks to work.
+![Accueil : aperçu des rangées Jellyfin](docs/apercu-rangees.png)
 
-### Step 2 — Start the container
+> Les suppressions sont réelles. Le mode manuel et la quarantaine sont activés par défaut : testez d'abord avec `--dry-run`.
+
+## Ce qu'il fait
+
+- **Crée les hardlinks** du fichier vidéo officiel Radarr (+ sous-titres, nfo, images) dans chaque dossier mappé. Le remplacement est atomique et l'erreur EXDEV est détectée.
+- **Détecte et nettoie** :
+  - *Source supprimée* : le film n'est plus dans « A trier » ;
+  - *Ancienne version* : Radarr a remplacé le fichier (upgrade), l'ancien lien traîne encore ;
+  - *Doublon* : vidéo liée à un fichier source qui n'est pas le fichier officiel ;
+  - *Mauvais dossier* : le genre, le studio ou la plateforme a changé, ou le mapping a été désactivé ;
+  - *Inconnu de Radarr* / *Sans fichier Radarr*.
+- **Nettoyage manuel ou automatique**, au choix dans l'interface. Une **quarantaine** (`.hardlinkerr-trash`, ignorée par Jellyfin) est purgée après N jours, et un **garde-fou** bloque le mode auto si une part anormale de la bibliothèque serait supprimée (source démontée, Radarr en panne…).
+- Séries orphelines (Sonarr + dossier Check), historique Jellystat, plateformes de streaming TMDB (cache expirant).
+- Cron, webhooks Radarr/Jellyfin (synchro ciblée du film concerné, rafales regroupées), CLI.
+
+## Performances
+
+L'index se construit par inode, en parallèle (`workers`), avec un seul `lstat` par fichier. Le plan (liens manquants, orphelins, statistiques) est un calcul pur en mémoire, recalculé instantanément quand on modifie un mapping.
+
+Mesuré sur 8 000 films / 21 000 fichiers : scan complet en **0,26 s** (0,6 s cache froid), 9 800 hardlinks créés en moins d'une seconde. Les données TMDB sont mises en cache et sauvegardées une seule fois par scan.
+
+## Démarrage (Docker)
+
+1. `cp .env.example .env` puis renseignez : `MEDIA_PATH`, `APP_PATH`, `NAS_IP`, `RADARR_API`, `UID`, `GID`.
+2. `docker compose up -d --build`
+3. Ouvrez `http://NAS_IP:5550`, puis dans l'ordre : **Paramètres** (Radarr), **Dossiers** (cochez les genres), **Rangées** → *Synchroniser*.
+
+`SOURCE_ROOT` et `MEDIA_ROOT` doivent être sur **le même système de fichiers** (même dataset ZFS) et visibles par un seul montage Docker.
+
+### Webhook Radarr
+
+Paramètres Radarr → Connexions → Webhook : `http://NAS_IP:5550/api/webhook/radarr`, événements *Import*, *Upgrade*, *Renommage*, *Suppression*. Ajoutez l'en-tête `X-Webhook-Secret` (ou `?secret=`) si un secret est défini.
+
+## CLI
 
 ```bash
-docker compose up -d
+hardlinkerr serve                       # interface + cron + webhooks (défaut)
+hardlinkerr analyze                     # scan sans rien modifier, résumé
+hardlinkerr sync [--movie "Dossier"]    # scan + hardlinks (+ nettoyage si mode auto)
+hardlinkerr cleanup [--apply]           # liste les orphelins ; --apply les traite
+hardlinkerr status                      # état par film (TSV)
 ```
 
-### Step 3 — Open the UI
+Options : `--config PATH`, `--dry-run`, `--log-level DEBUG|INFO|WARN|ERROR`, `--log-format json|console`.
 
-Navigate to `http://YOUR_NAS_IP:5550` in your browser.
+## Configuration
 
-### Step 4 — Configure in the UI
+`config.json` dans `CONFIG_DIR` (par défaut `/app/config`) est modifié par l'interface. Un ancien `config.yaml` est migré automatiquement au premier démarrage. Les variables d'environnement l'emportent : `RADARR_URL`, `RADARR_API_KEY` (ou `API_KEY`), `SONARR_URL`, `SONARR_API_KEY`, `TMDB_API_KEY`, `JELLYSTAT_URL`, `JELLYSTAT_API_KEY`, `SOURCE_ROOT`, `MEDIA_ROOT`, `SERIES_SOURCE_ROOT`, `SERIES_CHECK_ROOT`, `OWNER_USER`, `OWNER_GROUP`, `LISTEN_ADDR`, `WORKERS`, `DRY_RUN`.
 
-1. Go to **Settings → Connections** and fill in your Radarr/Sonarr/Jellystat URLs and API keys
-2. Go to **Settings → Paths** and set your source and destination paths
-3. Go to **Settings → Genres** → click **Load from Radarr** to map genres to folders
-4. Click **Save**, then **Scan** to see your library
+Voir [configs/config.example.json](configs/config.example.json).
 
----
+## Depuis la v1
 
-## 📁 Hardlink Logic
+- Plus de SQLite : l'état est un instantané `state.json.gz`. Vous pouvez supprimer `hardlinkerr.db`.
+- `platforms_cache.json` est repris dans `tmdb_cache.json` (avec expiration).
+- `scanOptimization` disparaît : le scan complet est assez rapide pour tourner à chaque fois.
+- Seul le fichier vidéo **officiel** Radarr est lié ; les autres vidéos du dossier source apparaissent comme *doublons*.
+- `ownerUser`/`ownerGroup` s'appliquent aux dossiers créés. Changer le propriétaire d'un hardlink changerait aussi celui du fichier source.
+- Interface Go + HTMX embarquée (aucun CDN, fonctionne hors ligne), mise à jour en direct par SSE.
 
+## Développement
+
+```bash
+go test -race ./...
+go build -o hardlinkerr ./cmd/hardlinkerr
+./hardlinkerr --config ./configs/config.example.json --dry-run serve
 ```
-Source folder (Unsorted):
-  /media/movies/Unsorted/The Matrix (1999)/The Matrix (1999).mkv
 
-↓ hardlinks created in genre folders:
+Dépendances : bibliothèque standard + `robfig/cron`. Polices : Bricolage Grotesque et Atkinson Hyperlegible (OFL), htmx (BSD).
 
-/media/movies/Sci-Fi/The Matrix (1999)/The Matrix (1999).mkv   ← hardlink
-/media/movies/Action/The Matrix (1999)/The Matrix (1999).mkv   ← hardlink
-```
+## Licence
 
-Both files share the same disk blocks — no extra space used.
-
----
-
-## 🔔 Webhooks
-
-Configure Radarr/Jellyfin to call these endpoints on import/play events:
-
-- `POST http://YOUR_NAS_IP:5550/api/webhook/radarr`
-- `POST http://YOUR_NAS_IP:5550/api/webhook/jellyfin`
-
-Optionally set a **webhook secret** in Settings → Automation → Webhooks.
-
----
-
-## 🛑 Disclaimer
-
-- This is **100% vibe code** — built entirely with AI assistance
-- I am **not a developer**
-- There is **no warranty** of any kind
-- **File deletions are permanent** — always double check before deleting
-- Test in a non-production environment first
-
----
-
-## 📄 License
-
-MIT — See [LICENSE](LICENSE)
+MIT, voir [LICENSE](LICENSE).

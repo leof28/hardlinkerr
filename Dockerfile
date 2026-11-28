@@ -1,28 +1,22 @@
-FROM python:3.9-slim
+# ---- build ----
+FROM --platform=$BUILDPLATFORM golang:1.24-alpine AS builder
+ARG TARGETOS=linux
+ARG TARGETARCH=amd64
+ARG VERSION=2.0.0
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+    go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/hardlinkerr ./cmd/hardlinkerr
 
-# Installation des outils système
-RUN apt-get update && apt-get install -y \
-    bash \
-    curl \
-    jq \
-    coreutils \
-    && rm -rf /var/lib/apt/lists/*
-
+# ---- runtime: static binary, no shell ----
+FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
-
-# Installation des dépendances Python
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-# Copie des fichiers
-COPY bridge.py .
-COPY hardlink_manager.sh .
-COPY templates/ ./templates/
-
-# Préparation
-RUN mkdir -p /app/config && \
-    chmod +x hardlink_manager.sh
-
+COPY --from=builder /out/hardlinkerr /app/hardlinkerr
+ENV CONFIG_DIR=/app/config \
+    LISTEN_ADDR=:5000
 EXPOSE 5000
-
-CMD ["python", "bridge.py"]
+HEALTHCHECK --interval=60s --timeout=5s --start-period=10s CMD ["/app/hardlinkerr", "healthcheck"]
+ENTRYPOINT ["/app/hardlinkerr"]
+CMD ["serve"]
