@@ -349,7 +349,11 @@ func readDir(path string) (*Dir, error) {
 	}
 	d := &Dir{Mod: st.ModTime().Unix(), Files: make([]File, 0, len(entries))}
 	for _, e := range entries {
-		if !e.Type().IsRegular() || !isLinkable(e.Name()) || strings.HasSuffix(e.Name(), ".hlk-tmp") {
+		if strings.HasSuffix(e.Name(), ".hlk-tmp") || (e.Type().IsRegular() && isJunk(e.Name())) {
+			continue
+		}
+		if !e.Type().IsRegular() || !isLinkable(e.Name()) {
+			d.Other++
 			continue
 		}
 		info, err := fsx.FromDirEntry(path, e)

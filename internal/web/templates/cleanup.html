@@ -60,13 +60,13 @@
       <button class="btn btn-quiet" type="submit" name="all" value="1">Tout traiter ({{len .Issues}}, {{bytes .TotalSize}})</button>
     </div>
     <table class="table issues">
-      <thead><tr><th scope="col"><span class="sr">Sélection</span></th><th scope="col">Film</th><th scope="col">Rangée</th><th scope="col">Problème</th><th scope="col" class="num">Taille</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+      <thead><tr><th scope="col"><span class="sr">Sélection</span></th><th scope="col">Film</th><th scope="col">Emplacement</th><th scope="col">Problème</th><th scope="col" class="num">Taille</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
       <tbody>
       {{range .Issues}}
       <tr>
         <td><input type="checkbox" name="id" value="{{.ID}}" aria-label="Sélectionner {{.Title}}"></td>
         <td><span class="title">{{.Title}}</span>{{if .File}}<span class="path">{{.File}}</span>{{end}}</td>
-        <td>{{.Folder}}</td>
+        <td>{{.Place}}</td>
         <td><span class="tag tag-{{.Type}}">{{issueLabel .Type}}</span> <span class="muted small">{{.Reason}}</span>
           {{if .Correct}}<span class="small">Attendu dans : {{join .Correct ", "}}</span>{{end}}
           {{if .LastRef}}<span class="tag tag-bad" title="Aucun autre lien vers ces données : la suppression libère réellement l'espace">dernier exemplaire</span>{{end}}</td>

@@ -138,7 +138,8 @@ func SafetyCheck(ix *Index, plan *Plan, percent int) error {
 	}
 	folderIssues := 0
 	for _, iss := range plan.Issues {
-		if iss.Scope == ScopeFolder {
+		// Video-less folders free no media: they never count towards the threshold.
+		if iss.Scope == ScopeFolder && iss.Type != IssueEmpty {
 			folderIssues++
 		}
 	}
@@ -167,10 +168,17 @@ func (e *Executor) Clean(ctx context.Context, issues []Issue) Result {
 			break
 		}
 		e.progress("Nettoyage", i+1, len(issues))
-		root := filepath.Join(e.Cfg.MediaRoot, iss.Folder)
-		if _, ok := managed[iss.Folder]; !ok || !fsx.Within(root, iss.Path) || fsx.Within(e.Cfg.SourceRoot, iss.Path) {
-			res.addErr(&mu, "chemin refusé (hors dossiers gérés) : "+iss.Path)
-			continue
+		if iss.Type == IssueEmpty {
+			if err := checkEmptyRemovable(e.Cfg, iss); err != nil {
+				res.addErr(&mu, iss.Path+" : "+err.Error())
+				continue
+			}
+		} else {
+			root := filepath.Join(e.Cfg.MediaRoot, iss.Folder)
+			if _, ok := managed[iss.Folder]; !ok || !fsx.Within(root, iss.Path) || fsx.Within(e.Cfg.SourceRoot, iss.Path) {
+				res.addErr(&mu, "chemin refusé (hors dossiers gérés) : "+iss.Path)
+				continue
+			}
 		}
 		if removedDirs[filepath.Dir(iss.Path)] {
 			continue
@@ -183,7 +191,11 @@ func (e *Executor) Clean(ctx context.Context, issues []Issue) Result {
 		}
 		var err error
 		if iss.Scope == ScopeFolder {
-			err = trash.Remove(iss.Path, filepath.Join(iss.Folder, iss.Movie))
+			rel := filepath.Join(iss.Folder, iss.Movie)
+			if iss.InSource {
+				rel = filepath.Join(filepath.Base(e.Cfg.SourceRoot), iss.Movie)
+			}
+			err = trash.Remove(iss.Path, rel)
 			if err == nil {
 				removedDirs[iss.Path] = true
 			}
@@ -204,6 +216,36 @@ func (e *Executor) Clean(ctx context.Context, issues []Issue) Result {
 	}
 	res.Touched = sortedKeys(touched)
 	return res
+}
+
+// checkEmptyRemovable re-reads a video-less folder right before removing it:
+// it must sit directly in the source folder or in a managed category folder,
+// and still contain only sidecar files (no video, no subfolder, nothing unknown).
+func checkEmptyRemovable(cfg config.Config, iss Issue) error {
+	parent := filepath.Dir(filepath.Clean(iss.Path))
+	if iss.InSource {
+		if parent != filepath.Clean(cfg.SourceRoot) {
+			return errors.New("chemin refusé (pas un sous-dossier direct de la source)")
+		}
+	} else {
+		if _, ok := cfg.ManagedFolders()[iss.Folder]; !ok || parent != filepath.Join(filepath.Clean(cfg.MediaRoot), iss.Folder) {
+			return errors.New("chemin refusé (hors dossiers gérés)")
+		}
+	}
+	entries, err := os.ReadDir(iss.Path)
+	if err != nil {
+		return err
+	}
+	for _, en := range entries {
+		name := en.Name()
+		if en.Type().IsRegular() && isJunk(name) {
+			continue
+		}
+		if !en.Type().IsRegular() || IsVideo(name) || !isLinkable(name) {
+			return fmt.Errorf("ignoré : contient désormais « %s »", name)
+		}
+	}
+	return nil
 }
 
 // removeSidecarsIfEmpty deletes a category movie folder once it holds no video.

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/leof28/hardlinkerr/internal/config"
 	"github.com/leof28/hardlinkerr/internal/fsx"
@@ -220,5 +221,74 @@ func TestStatePersistence(t *testing.T) {
 	got := LoadIndex(cfg.ConfigDir)
 	if got == nil || len(got.Sources) != len(ix.Sources) || len(got.Movies) != len(ix.Movies) {
 		t.Fatalf("roundtrip failed: %+v", got)
+	}
+}
+
+func ageDir(t *testing.T, dir string, d time.Duration) {
+	t.Helper()
+	old := time.Now().Add(-d)
+	_ = filepath.WalkDir(dir, func(p string, _ os.DirEntry, _ error) error {
+		return os.Chtimes(p, old, old)
+	})
+}
+
+func TestEmptyFolders(t *testing.T) {
+	cfg, _, _ := setup(t)
+	src := cfg.SourceRoot
+	// Leftovers in the source: only metadata (+ OS clutter), old enough.
+	write(t, filepath.Join(src, "101 Dalmatians (1996)", "movie.nfo"), "nfo")
+	write(t, filepath.Join(src, "101 Dalmatians (1996)", "folder.jpg"), "jpg")
+	write(t, filepath.Join(src, "101 Dalmatians (1996)", "Thumbs.db"), "x")
+	ageDir(t, filepath.Join(src, "101 Dalmatians (1996)"), 48*time.Hour)
+	// Too recent: Radarr may still be importing.
+	write(t, filepath.Join(src, "Fresh (2025)", "movie.nfo"), "nfo")
+	// Unknown file / subfolder: never touched.
+	write(t, filepath.Join(src, "Odd (2000)", "movie.nfo"), "nfo")
+	write(t, filepath.Join(src, "Odd (2000)", "notes.docx"), "?")
+	write(t, filepath.Join(src, "Extras (2001)", "Featurettes", "a.mkv"), "v")
+	ageDir(t, filepath.Join(src, "Odd (2000)"), 48*time.Hour)
+	ageDir(t, filepath.Join(src, "Extras (2001)"), 48*time.Hour)
+	// Leftover in a category folder.
+	write(t, filepath.Join(cfg.MediaRoot, "Action", "Gone (1990)", "poster.jpg"), "jpg")
+	ageDir(t, filepath.Join(cfg.MediaRoot, "Action", "Gone (1990)"), 48*time.Hour)
+
+	ix, plan := scanPlan(t, cfg, nil, nil)
+	var empty []Issue
+	for _, iss := range plan.Issues {
+		if iss.Type == IssueEmpty {
+			empty = append(empty, iss)
+		}
+	}
+	if len(empty) != 2 {
+		t.Fatalf("empty issues = %+v", empty)
+	}
+	// Video-less folders never trip the safety check.
+	if err := SafetyCheck(ix, plan, 1); err != nil {
+		t.Fatalf("safety: %v", err)
+	}
+
+	// A video appears between detection and cleanup: must be skipped.
+	write(t, filepath.Join(cfg.MediaRoot, "Action", "Gone (1990)", "Gone.mkv"), "v")
+	ex := &Executor{Cfg: cfg, Log: slog.Default()}
+	r := ex.Clean(context.Background(), empty)
+	if r.Done != 1 || r.Errors != 1 {
+		t.Fatalf("clean = %+v", r)
+	}
+	if _, err := os.Stat(filepath.Join(src, "101 Dalmatians (1996)")); !os.IsNotExist(err) {
+		t.Fatal("source leftover not removed")
+	}
+	for _, keep := range []string{
+		filepath.Join(src, "Fresh (2025)"), filepath.Join(src, "Odd (2000)", "notes.docx"),
+		filepath.Join(src, "Extras (2001)", "Featurettes", "a.mkv"), filepath.Join(src, "Matrix (1999)", "Matrix.mkv"),
+		filepath.Join(cfg.MediaRoot, "Action", "Gone (1990)", "Gone.mkv"),
+	} {
+		if _, err := os.Stat(keep); err != nil {
+			t.Fatalf("%s must be kept: %v", keep, err)
+		}
+	}
+	// Guard: an empty-folder issue pointing deeper than the source root is refused.
+	bad := Issue{Type: IssueEmpty, Scope: ScopeFolder, InSource: true, Movie: "x", Path: filepath.Join(src, "Extras (2001)", "Featurettes")}
+	if r := ex.Clean(context.Background(), []Issue{bad}); r.Done != 0 {
+		t.Fatal("nested path accepted")
 	}
 }

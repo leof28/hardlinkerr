@@ -73,7 +73,7 @@
   {{if .Issues}}
   <section>
     <h3>À nettoyer</h3>
-    <ul class="plain">{{range .Issues}}<li><span class="tag tag-warn">{{issueLabel .Type}}</span> {{.Folder}}{{if .File}} / {{.File}}{{end}} <span class="muted small">{{.Reason}}</span></li>{{end}}</ul>
+    <ul class="plain">{{range .Issues}}<li><span class="tag tag-warn">{{issueLabel .Type}}</span> {{.Place}}{{if .File}} / {{.File}}{{end}} <span class="muted small">{{.Reason}}</span></li>{{end}}</ul>
   </section>
   {{end}}
 
