@@ -23,6 +23,15 @@ var sidecarExts = map[string]bool{
 // IsVideo reports whether name is a video file.
 func IsVideo(name string) bool { return videoExts[strings.ToLower(filepath.Ext(name))] }
 
+// isJunk reports OS clutter files that never make a folder "non-empty".
+func isJunk(name string) bool {
+	switch strings.ToLower(name) {
+	case ".ds_store", "thumbs.db", "desktop.ini", ".directory":
+		return true
+	}
+	return strings.HasPrefix(name, "._")
+}
+
 func isLinkable(name string) bool {
 	e := strings.ToLower(filepath.Ext(name))
 	return videoExts[e] || sidecarExts[e]
@@ -44,6 +53,9 @@ type Dir struct {
 	Name  string `json:"name"`
 	Files []File `json:"files"`
 	Mod   int64  `json:"mod"`
+	// Other counts entries that are neither videos nor known sidecar files
+	// (subfolders, unknown files). A folder with Other > 0 is never treated as empty.
+	Other int `json:"other,omitempty"`
 }
 
 // Videos returns the video files.
@@ -169,10 +181,15 @@ const (
 	IssueDuplicate     = "duplicate"
 	IssueStale         = "stale"
 	IssueSeries        = "series_orphan"
+	IssueEmpty         = "empty_folder"
 )
 
+// EmptyMinAge is how long a video-less folder must stay untouched before it is
+// reported (avoids catching a folder Radarr is still importing into).
+const EmptyMinAge = 2 * time.Hour
+
 // IssueTypes lists movie issue types in display order.
-var IssueTypes = []string{IssueSourceMissing, IssueReplaced, IssueDuplicate, IssueStale, IssueNotInRadarr, IssueNoFile}
+var IssueTypes = []string{IssueSourceMissing, IssueReplaced, IssueDuplicate, IssueStale, IssueEmpty, IssueNotInRadarr, IssueNoFile}
 
 // IssueLabel returns a short French label.
 func IssueLabel(t string) string {
@@ -191,6 +208,8 @@ func IssueLabel(t string) string {
 		return "Sans fichier Radarr"
 	case IssueSeries:
 		return "Série orpheline"
+	case IssueEmpty:
+		return "Dossier sans vidéo"
 	}
 	return t
 }
@@ -210,6 +229,8 @@ func IssueHelp(t string) string {
 		return "Le dossier source existe mais Radarr ne connaît pas ce film."
 	case IssueNoFile:
 		return "Radarr n'a plus de fichier pour ce film (hasFile = false)."
+	case IssueEmpty:
+		return "Dossier qui ne contient plus que des métadonnées (nfo, images, sous-titres) : restes d'un film supprimé ou déplacé. Les dossiers contenant un sous-dossier ou un fichier inconnu sont toujours ignorés."
 	}
 	return ""
 }
@@ -222,18 +243,20 @@ const (
 
 // Issue is one cleanup candidate.
 type Issue struct {
-	ID      string   `json:"id"`
-	Type    string   `json:"type"`
-	Scope   string   `json:"scope"`
-	Movie   string   `json:"movie"` // movie folder name
-	Title   string   `json:"title"`
-	Folder  string   `json:"folder"` // category folder (or "" for series)
-	File    string   `json:"file,omitempty"`
-	Path    string   `json:"path"`
-	Reason  string   `json:"reason"`
-	Size    int64    `json:"size"`
-	Correct []string `json:"correct,omitempty"`
-	LastRef bool     `json:"lastRef,omitempty"` // removing it deletes the data for good (nlink == 1)
+	ID       string   `json:"id"`
+	Type     string   `json:"type"`
+	Scope    string   `json:"scope"`
+	Movie    string   `json:"movie"` // movie folder name
+	Title    string   `json:"title"`
+	Folder   string   `json:"folder"` // category folder ("" for the source folder or series)
+	Place    string   `json:"place"`  // where it is, for display
+	InSource bool     `json:"inSource,omitempty"`
+	File     string   `json:"file,omitempty"`
+	Path     string   `json:"path"`
+	Reason   string   `json:"reason"`
+	Size     int64    `json:"size"`
+	Correct  []string `json:"correct,omitempty"`
+	LastRef  bool     `json:"lastRef,omitempty"` // removing it deletes the data for good (nlink == 1)
 }
 
 // Stats summarises the library.

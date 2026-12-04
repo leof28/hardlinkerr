@@ -131,6 +131,7 @@ label small { display: block; color: var(--muted); font-size: .82rem; margin-top
 .tag { display: inline-block; font-size: .78rem; padding: .05rem .5rem; border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); white-space: nowrap; }
 .tag-plat { color: var(--plat); }
 .tag-warn, .tag-replaced, .tag-duplicate, .tag-stale { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+.tag-empty_folder { color: var(--muted); background: var(--surface-2); }
 .tag-bad, .tag-source_missing, .tag-not_in_radarr, .tag-no_file { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
 .dot { display: inline-flex; align-items: center; gap: .3rem; font-size: .82rem; margin: 0 .6rem .1rem 0; white-space: nowrap; }
 .dot::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--muted); }

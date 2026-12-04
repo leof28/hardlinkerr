@@ -21,6 +21,7 @@ Range automatiquement les films Radarr dans des **dossiers de genre, de studio o
   - *Doublon* : vidéo liée à un fichier source qui n'est pas le fichier officiel ;
   - *Mauvais dossier* : le genre, le studio ou la plateforme a changé, ou le mapping a été désactivé ;
   - *Inconnu de Radarr* / *Sans fichier Radarr*.
+  - *Dossier sans vidéo* : dossier (dans « A trier » ou une rangée) qui ne contient plus que des métadonnées (`movie.nfo`, `folder.jpg`…). Un dossier contenant un sous-dossier ou un fichier inconnu, ou modifié il y a moins de 2 h, n'est jamais proposé.
 - **Nettoyage manuel ou automatique**, au choix dans l'interface. Une **quarantaine** (`.hardlinkerr-trash`, ignorée par Jellyfin) est purgée après N jours, et un **garde-fou** bloque le mode auto si une part anormale de la bibliothèque serait supprimée (source démontée, Radarr en panne…).
 - Séries orphelines (Sonarr + dossier Check), historique Jellystat, plateformes de streaming TMDB (cache expirant).
 - Cron, webhooks Radarr/Jellyfin (synchro ciblée du film concerné, rafales regroupées), CLI.

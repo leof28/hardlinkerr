@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/leof28/hardlinkerr/internal/config"
 	"github.com/leof28/hardlinkerr/internal/fsx"
@@ -91,17 +92,29 @@ func Compute(ix *Index, cfg config.Config, ignoredMovies []string) *Plan {
 	for _, sk := range srcKeys {
 		src := ix.Sources[sk]
 		m := findMovie(sk)
-		if m == nil {
-			if len(src.Videos()) > 0 {
-				p.Unknown = append(p.Unknown, sk)
+		if len(src.Videos()) == 0 {
+			if !ignored[sk] && isStaleEmpty(src, ix) {
+				title := sk
+				if m != nil {
+					title = m.Title
+					if m.Year > 0 {
+						title = fmt.Sprintf("%s (%d)", m.Title, m.Year)
+					}
+				}
+				p.addIssue(Issue{Type: IssueEmpty, Scope: ScopeFolder, Movie: sk, Title: title, InSource: true,
+					Place: filepath.Base(cfg.SourceRoot), Path: filepath.Join(cfg.SourceRoot, sk),
+					Reason: "Aucune vidéo, seulement " + describeFiles(src), Size: dirSize(src)})
 			}
 			continue
 		}
-		if !m.HasFile {
+		if m == nil {
+			p.Unknown = append(p.Unknown, sk)
 			continue
 		}
-		videos := src.Videos()
-		if len(videos) == 0 {
+		if len(src.Videos()) == 0 {
+			continue
+		}
+		if !m.HasFile {
 			continue
 		}
 		want := filesToLink(src, m.Official)
@@ -181,10 +194,14 @@ func Compute(ix *Index, cfg config.Config, ignoredMovies []string) *Plan {
 			}
 			dir := ix.Targets[root][folder]
 			videos := dir.Videos()
+			dirPath := filepath.Join(cfg.MediaRoot, root, folder)
 			if len(videos) == 0 {
+				if isStaleEmpty(dir, ix) {
+					p.addIssue(Issue{Type: IssueEmpty, Scope: ScopeFolder, Movie: folder, Title: folder, Folder: root,
+						Place: root, Path: dirPath, Reason: "Aucune vidéo, seulement " + describeFiles(dir), Size: dirSize(dir)})
+				}
 				continue
 			}
-			dirPath := filepath.Join(cfg.MediaRoot, root, folder)
 			m := findMovie(folder)
 			title := folder
 			if m != nil {
@@ -195,7 +212,7 @@ func Compute(ix *Index, cfg config.Config, ignoredMovies []string) *Plan {
 			}
 			sk, src := findSource(folder)
 			folderIssue := func(typ, reason string, correct []string) {
-				iss := Issue{Type: typ, Scope: ScopeFolder, Movie: folder, Title: title, Folder: root,
+				iss := Issue{Type: typ, Scope: ScopeFolder, Movie: folder, Title: title, Folder: root, Place: root,
 					Path: dirPath, Reason: reason, Size: dirVideoSize(dir), Correct: correct}
 				for _, f := range videos {
 					if f.Nlink == 1 {
@@ -253,7 +270,7 @@ func Compute(ix *Index, cfg config.Config, ignoredMovies []string) *Plan {
 				if wantIDs[f.ID] {
 					continue
 				}
-				iss := Issue{Scope: ScopeFile, Movie: folder, Title: title, Folder: root, File: f.Name,
+				iss := Issue{Scope: ScopeFile, Movie: folder, Title: title, Folder: root, Place: root, File: f.Name,
 					Path: filepath.Join(dirPath, f.Name), Size: f.Size, LastRef: f.Nlink == 1}
 				if name, ok := srcIDs[f.ID]; ok {
 					iss.Type = IssueDuplicate
@@ -438,6 +455,42 @@ func mergeKinds(a, b []string) []string {
 		}
 	}
 	return a
+}
+
+// isStaleEmpty reports a folder holding only sidecar files, untouched for EmptyMinAge.
+func isStaleEmpty(d *Dir, ix *Index) bool {
+	if d.Other > 0 || len(d.Videos()) > 0 {
+		return false
+	}
+	now := ix.Scanned
+	if now.IsZero() {
+		now = time.Now()
+	}
+	return now.Sub(time.Unix(d.Mod, 0)) >= EmptyMinAge
+}
+
+func dirSize(d *Dir) int64 {
+	var n int64
+	for _, f := range d.Files {
+		n += f.Size
+	}
+	return n
+}
+
+// describeFiles summarises a video-less folder: "movie.nfo, folder.jpg" or "3 fichiers".
+func describeFiles(d *Dir) string {
+	switch n := len(d.Files); {
+	case n == 0:
+		return "un dossier vide"
+	case n <= 3:
+		names := make([]string, n)
+		for i, f := range d.Files {
+			names[i] = f.Name
+		}
+		return strings.Join(names, ", ")
+	default:
+		return fmt.Sprintf("%d fichiers de métadonnées", n)
+	}
 }
 
 func dirVideoSize(d *Dir) int64 {
