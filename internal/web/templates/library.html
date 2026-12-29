@@ -23,8 +23,14 @@
     <label><input type="radio" name="state" value="ok" {{if eq $s "ok"}}checked{{end}}><span>Complets <b>{{num (index .Counts "ok")}}</b></span></label>
     <label><input type="radio" name="state" value="none" {{if eq $s "none"}}checked{{end}}><span>Sans rangée <b>{{num (index .Counts "none")}}</b></span></label>
     <label><input type="radio" name="state" value="issues" {{if eq $s "issues"}}checked{{end}}><span>À nettoyer <b>{{num (index .Counts "issues")}}</b></span></label>
-    {{if .Jelly}}<label><input type="radio" name="state" value="unwatched" {{if eq $s "unwatched"}}checked{{end}}><span>Jamais vus</span></label>{{end}}
   </div>
+  {{if or .Watch .Jelly .Requests}}
+  <div class="seg" role="radiogroup" aria-label="Visionnage">
+    {{if or .Watch .Jelly}}<label><input type="radio" name="state" value="unwatched" {{if eq $s "unwatched"}}checked{{end}}><span>Jamais vus <b>{{num (index .Counts "unwatched")}}</b></span></label>{{end}}
+    {{if .Watch}}<label><input type="radio" name="state" value="abandoned" {{if eq $s "abandoned"}}checked{{end}}><span>Abandonnés <b>{{num (index .Counts "abandoned")}}</b></span></label>{{end}}
+    {{if and .Watch .Requests}}<label><input type="radio" name="state" value="reqnotseen" {{if eq $s "reqnotseen"}}checked{{end}}><span>Pas vus par le demandeur <b>{{num (index .Counts "reqnotseen")}}</b></span></label>{{end}}
+  </div>
+  {{end}}
   <select name="folder" aria-label="Rangée">
     <option value="">Toutes les rangées</option>
     {{$f := .Folder}}{{range .Folders}}<option {{if eq . $f}}selected{{end}}>{{.}}</option>{{end}}
@@ -33,7 +39,8 @@
     <option value="">Ajout récent</option>
     <option value="title" {{if eq .Sort "title"}}selected{{end}}>Titre</option>
     <option value="size" {{if eq .Sort "size"}}selected{{end}}>Taille</option>
-    {{if .Jelly}}<option value="watched" {{if eq .Sort "watched"}}selected{{end}}>Plus vus</option>{{end}}
+    {{if or .Watch .Jelly}}<option value="watched" {{if eq .Sort "watched"}}selected{{end}}>Plus vus</option>{{end}}
+    {{if .Watch}}<option value="lastplay" {{if eq .Sort "lastplay"}}selected{{end}}>Dernière lecture</option>{{end}}
   </select>
 </form>
 
@@ -42,7 +49,7 @@
 
 {{if .Rows}}
 <table class="table lib">
-  <thead><tr><th scope="col"><span class="sr">Affiche</span></th><th scope="col">Film</th><th scope="col">Rangées</th><th scope="col" class="num">Taille</th>{{if .Jelly}}<th scope="col" class="num">Vus</th>{{end}}<th scope="col">État</th></tr></thead>
+  <thead><tr><th scope="col"><span class="sr">Affiche</span></th><th scope="col">Film</th><th scope="col">Rangées</th><th scope="col" class="num">Taille</th>{{if or .Watch .Jelly .Requests}}<th scope="col">Visionnage</th>{{end}}<th scope="col">État</th></tr></thead>
   <tbody>
   {{range .Rows}}
   <tr class="clickable" hx-get="/library/movie?key={{.SourceDir | urlquery}}" hx-target="#drawer-body" tabindex="0">
@@ -50,7 +57,7 @@
     <td><span class="title">{{.Title}}</span>{{if .Year}} <span class="muted">{{.Year}}</span>{{end}}{{if .Issues}} <span class="tag tag-warn">{{.Issues}} à nettoyer</span>{{end}}</td>
     <td class="cell-targets">{{range .Targets}}<span class="dot dot-{{.State}}" title="{{.Folder}} : {{stateLabel .State}} ({{.Have}}/{{.Want}})">{{.Folder}}</span>{{else}}<span class="muted">—</span>{{end}}</td>
     <td class="num">{{bytes .Size}}</td>
-    {{if $.Data.Jelly}}<td class="num">{{if .WatchDates}}{{len .WatchDates}}{{else}}<span class="muted">0</span>{{end}}</td>{{end}}
+    {{if or $.Data.Watch $.Data.Jelly $.Data.Requests}}<td class="cell-watch">{{template "watchcell" dict "V" . "On" $.Data.Watch}}</td>{{end}}
     <td>{{template "chip" .State}}</td>
   </tr>
   {{end}}

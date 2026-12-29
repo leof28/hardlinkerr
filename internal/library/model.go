@@ -71,21 +71,139 @@ func (d *Dir) Videos() []File {
 
 // Movie is the Radarr view of a movie, enriched with TMDB/Jellystat data.
 type Movie struct {
-	Key            string   `json:"key"` // Radarr folder name
-	RadarrID       int      `json:"radarrId"`
-	Title          string   `json:"title"`
-	OriginalTitle  string   `json:"originalTitle,omitempty"`
-	Year           int      `json:"year,omitempty"`
-	TMDBID         int      `json:"tmdbId,omitempty"`
-	Genres         []string `json:"genres,omitempty"`
-	Studio         string   `json:"studio,omitempty"`
-	Platforms      []string `json:"platforms,omitempty"`
-	PlatformsKnown bool     `json:"platformsKnown,omitempty"`
-	Poster         string   `json:"poster,omitempty"`
-	Added          string   `json:"added,omitempty"`
-	HasFile        bool     `json:"hasFile"`
-	Official       string   `json:"official,omitempty"`
-	WatchDates     []string `json:"watchDates,omitempty"`
+	Key            string     `json:"key"` // Radarr folder name
+	RadarrID       int        `json:"radarrId"`
+	Title          string     `json:"title"`
+	OriginalTitle  string     `json:"originalTitle,omitempty"`
+	Year           int        `json:"year,omitempty"`
+	TMDBID         int        `json:"tmdbId,omitempty"`
+	Genres         []string   `json:"genres,omitempty"`
+	Studio         string     `json:"studio,omitempty"`
+	Platforms      []string   `json:"platforms,omitempty"`
+	PlatformsKnown bool       `json:"platformsKnown,omitempty"`
+	Poster         string     `json:"poster,omitempty"`
+	Added          string     `json:"added,omitempty"`
+	HasFile        bool       `json:"hasFile"`
+	Official       string     `json:"official,omitempty"`
+	WatchDates     []string   `json:"watchDates,omitempty"`
+	Watch          *WatchInfo `json:"watch,omitempty"`
+}
+
+// WatchInfo summarises who watched a movie (from Tracearr) and who asked for it (from Seerr).
+type WatchInfo struct {
+	Plays     int         `json:"plays"`
+	WatchMs   int64       `json:"watchMs"`
+	Last      int64       `json:"last,omitempty"` // unix seconds
+	Viewers   []Viewer    `json:"viewers,omitempty"`
+	Recent    []PlayBrief `json:"recent,omitempty"`
+	Requester *Requester  `json:"requester,omitempty"`
+}
+
+// Viewer is one person's history with a movie.
+type Viewer struct {
+	UserID  string  `json:"userId"`
+	Name    string  `json:"name"`
+	Plays   int     `json:"plays"`
+	WatchMs int64   `json:"watchMs"`
+	Percent float64 `json:"percent"` // furthest progress reached, 0-100
+	Watched bool    `json:"watched"`
+	Last    int64   `json:"last"`
+	Device  string  `json:"device,omitempty"`
+}
+
+// Abandoned reports a viewing started but left before the end.
+func (v Viewer) Abandoned() bool { return !v.Watched && v.Percent >= AbandonMinPercent }
+
+// AbandonMinPercent: below this, a play is treated as a quick look, not an abandon.
+const AbandonMinPercent = 5
+
+// PlayBrief is one viewing session for display.
+type PlayBrief struct {
+	Name    string  `json:"name"`
+	Start   int64   `json:"start"`
+	WatchMs int64   `json:"watchMs"`
+	Percent float64 `json:"percent"`
+	Watched bool    `json:"watched"`
+	Device  string  `json:"device,omitempty"`
+}
+
+// Requester is the person who requested the movie in Seerr.
+type Requester struct {
+	Name    string `json:"name"`
+	At      int64  `json:"at,omitempty"`
+	UserID  string `json:"userId,omitempty"` // matched Tracearr identity, "" when unknown
+	Matched bool   `json:"matched"`
+}
+
+// Watch states, for filters and display.
+const (
+	WatchNone      = "never"
+	WatchSeen      = "seen"
+	WatchAbandoned = "abandoned"
+	WatchUnknown   = ""
+)
+
+// State returns the overall watch state of a movie.
+func (w *WatchInfo) State() string {
+	if w == nil {
+		return WatchUnknown
+	}
+	abandoned := false
+	for _, v := range w.Viewers {
+		if v.Watched {
+			return WatchSeen
+		}
+		if v.Abandoned() {
+			abandoned = true
+		}
+	}
+	if abandoned {
+		return WatchAbandoned
+	}
+	return WatchNone
+}
+
+// MaxPercent returns the furthest progress any viewer reached.
+func (w *WatchInfo) MaxPercent() float64 {
+	m := 0.0
+	if w != nil {
+		for _, v := range w.Viewers {
+			if v.Percent > m {
+				m = v.Percent
+			}
+		}
+	}
+	return m
+}
+
+// RequesterView returns the requester's own viewing, if any.
+func (w *WatchInfo) RequesterView() *Viewer {
+	if w == nil || w.Requester == nil || w.Requester.UserID == "" {
+		return nil
+	}
+	for i := range w.Viewers {
+		if w.Viewers[i].UserID == w.Requester.UserID {
+			return &w.Viewers[i]
+		}
+	}
+	return nil
+}
+
+// RequesterState: "seen", "abandoned", "never", or "" when there is no (matched) requester.
+func (w *WatchInfo) RequesterState() string {
+	if w == nil || w.Requester == nil || !w.Requester.Matched {
+		return WatchUnknown
+	}
+	v := w.RequesterView()
+	switch {
+	case v == nil:
+		return WatchNone
+	case v.Watched:
+		return WatchSeen
+	case v.Abandoned():
+		return WatchAbandoned
+	}
+	return WatchNone
 }
 
 // Index is the raw result of a scan. It is persisted between runs.
@@ -94,9 +212,11 @@ type Index struct {
 	Duration   time.Duration              `json:"duration"`
 	RadarrOK   bool                       `json:"radarrOk"`
 	JellyOK    bool                       `json:"jellyOk"`
-	Movies     map[string]*Movie          `json:"movies"`  // key: Radarr folder name
-	Sources    map[string]*Dir            `json:"sources"` // key: folder name in SourceRoot
-	Targets    map[string]map[string]*Dir `json:"targets"` // category folder -> movie folder -> dir
+	WatchOK    bool                       `json:"watchOk"`    // Tracearr data available
+	RequestsOK bool                       `json:"requestsOk"` // Seerr data available
+	Movies     map[string]*Movie          `json:"movies"`     // key: Radarr folder name
+	Sources    map[string]*Dir            `json:"sources"`    // key: folder name in SourceRoot
+	Targets    map[string]map[string]*Dir `json:"targets"`    // category folder -> movie folder -> dir
 	Warnings   []string                   `json:"warnings,omitempty"`
 	FilesSeen  int                        `json:"filesSeen"`
 	SourceRoot string                     `json:"sourceRoot"`

@@ -164,7 +164,35 @@ func pct(a, b int) int {
 	return p
 }
 
+// dur formats a duration in milliseconds: "1 h 52", "35 min".
+func dur(ms int64) string {
+	m := ms / 60000
+	switch {
+	case m < 1:
+		return "< 1 min"
+	case m < 60:
+		return fmt.Sprintf("%d min", m)
+	}
+	return fmt.Sprintf("%d h %02d", m/60, m%60)
+}
+
+func unixTime(u int64) time.Time {
+	if u == 0 {
+		return time.Time{}
+	}
+	return time.Unix(u, 0)
+}
+
 var funcs = template.FuncMap{
+	"dur":      dur,
+	"unixTime": unixTime,
+	"pctf":     func(f float64) string { return fmt.Sprintf("%.0f %%", f) },
+	"pctw": func(f float64) int {
+		if f > 100 {
+			return 100
+		}
+		return int(f)
+	},
 	"bytes":      app.HumanBytes,
 	"ago":        ago,
 	"until":      until,

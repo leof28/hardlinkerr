@@ -22,6 +22,19 @@ import (
 	"github.com/leof28/hardlinkerr/internal/tmdb"
 )
 
+// WatchResult is what a WatchSource returns.
+type WatchResult struct {
+	ByTMDB     map[int]*WatchInfo
+	WatchOK    bool
+	RequestsOK bool
+	Warnings   []string
+}
+
+// WatchSource provides watch history and requests (Tracearr + Seerr).
+type WatchSource interface {
+	Fetch(ctx context.Context, cfg config.Config) WatchResult
+}
+
 // ProgressFunc reports scan/apply progress.
 type ProgressFunc func(phase string, done, total int)
 
@@ -31,6 +44,7 @@ type Scanner struct {
 	Radarr   *radarr.Client
 	TMDB     *tmdb.Client // may be nil
 	Jelly    *jellystat.Client
+	Watch    WatchSource // may be nil
 	Log      *slog.Logger
 	Progress ProgressFunc
 }
@@ -89,8 +103,13 @@ func (s *Scanner) scan(ctx context.Context, prev *Index, only []string) (*Index,
 		radErr   error
 		history  map[string][]string
 		jellyErr error
+		watch    WatchResult
 		wg       sync.WaitGroup
 	)
+	if s.Watch != nil && (cfg.TracearrConfigured() || cfg.SeerrConfigured()) {
+		wg.Add(1)
+		go func() { defer wg.Done(); watch = s.Watch.Fetch(ctx, cfg) }()
+	}
 	wg.Add(1)
 	go func() { defer wg.Done(); movies, radErr = s.Radarr.Movies(ctx) }()
 	if s.Jelly != nil && cfg.JellystatConfigured() {
@@ -110,7 +129,9 @@ func (s *Scanner) scan(ctx context.Context, prev *Index, only []string) (*Index,
 	} else {
 		ix.RadarrOK = true
 		ix.Movies = buildMovies(movies, history, prev)
+		attachWatch(ix, watch, prev, cfg)
 	}
+	ix.Warnings = append(ix.Warnings, watch.Warnings...)
 	ix.JellyOK = history != nil && jellyErr == nil
 	if jellyErr != nil {
 		ix.Warnings = append(ix.Warnings, "Jellystat : "+jellyErr.Error())
@@ -267,6 +288,32 @@ func (s *Scanner) fetchPlatforms(ctx context.Context, ix *Index, only []string) 
 	})
 	if n := failed.Load(); n > 0 {
 		ix.Warnings = append(ix.Warnings, fmt.Sprintf("TMDB : %d film(s) sans réponse, plateformes inconnues", n))
+	}
+}
+
+// attachWatch sets Movie.Watch; when both sources failed, previous data is kept.
+func attachWatch(ix *Index, w WatchResult, prev *Index, cfg config.Config) {
+	ix.WatchOK, ix.RequestsOK = w.WatchOK, w.RequestsOK
+	if !cfg.TracearrConfigured() && !cfg.SeerrConfigured() {
+		return
+	}
+	keepPrev := !w.WatchOK && !w.RequestsOK
+	if keepPrev && prev != nil {
+		ix.WatchOK, ix.RequestsOK = prev.WatchOK, prev.RequestsOK
+	}
+	for k, m := range ix.Movies {
+		if keepPrev {
+			if prev != nil && prev.Movies[k] != nil {
+				m.Watch = prev.Movies[k].Watch
+			}
+			continue
+		}
+		if m.TMDBID != 0 {
+			m.Watch = w.ByTMDB[m.TMDBID]
+		}
+		if m.Watch == nil && w.WatchOK {
+			m.Watch = &WatchInfo{} // known: never watched
+		}
 	}
 }
 

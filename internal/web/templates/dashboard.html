@@ -74,6 +74,17 @@
       {{range .Index.Warnings}}<p class="warn-line">{{.}}</p>{{end}}
     </section>
 
+    {{if .WatchOn}}
+    <section class="panel">
+      <h2 class="panel-title">Visionnage</h2>
+      <dl class="tally">
+        <div><dt><a href="/library?state=unwatched">Jamais vus</a></dt><dd>{{num .Unwatched}}</dd></div>
+        <div><dt><a href="/library?state=abandoned">Abandonnés</a></dt><dd class="{{if .Abandoned}}c-warn{{end}}">{{num .Abandoned}}</dd></div>
+        <div><dt><a href="/library?state=reqnotseen">Pas vus par le demandeur</a></dt><dd class="{{if .ReqNotSeen}}c-bad{{end}}">{{num .ReqNotSeen}}</dd></div>
+      </dl>
+    </section>
+    {{end}}
+
     <section class="panel">
       <h2 class="panel-title">Automatisation</h2>
       <ul class="plain kv">
