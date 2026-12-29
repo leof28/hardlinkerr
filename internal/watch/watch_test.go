@@ -1,6 +1,7 @@
 package watch
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/leof28/hardlinkerr/internal/library"
@@ -9,8 +10,8 @@ import (
 )
 
 func play(id string, tmdb int, user string, pct float64, watched bool, start string, durMin int64) tracearr.Play {
-	p := tracearr.Play{ID: id, MediaType: "movie", TMDBID: tmdb, Percent: pct, Watched: watched,
-		StartedAt: start, StoppedAt: start, DurationMs: durMin * 60000, Device: "Apple TV", Player: "Swiftfin"}
+	p := tracearr.Play{ID: id, MediaType: "movie", TMDBID: tracearr.Int64(tmdb), Percent: tracearr.Float(pct), Watched: watched,
+		StartedAt: start, StoppedAt: start, DurationMs: tracearr.Int64(durMin * 60000), Device: "Apple TV", Player: "Swiftfin"}
 	p.User.ID = user
 	return p
 }
@@ -79,5 +80,22 @@ func TestMergeKeepsMax(t *testing.T) {
 	m := merge(old, nw)
 	if m.DurationMs != 90*60000 || m.Percent != 80 || !m.Watched || m.StartedAt != old.StartedAt {
 		t.Fatalf("%+v", m)
+	}
+}
+
+func TestPlayAcceptsStringNumbers(t *testing.T) {
+	raw := `{"id":"x","media_type":"movie","tmdb_id":"27205","year":2010,"duration_ms":"5400000","progress_ms":"5300000",
+	"total_duration_ms":"5500000","percent_complete":"96.4","watched":true,"started_at":"2026-12-01T20:00:00.000Z","stopped_at":null,
+	"user":{"id":"u","username":"leo"}}`
+	var p tracearr.Play
+	if err := json.Unmarshal([]byte(raw), &p); err != nil {
+		t.Fatal(err)
+	}
+	if p.TMDBID != 27205 || p.DurationMs != 5400000 || p.ProgressMs != 5300000 || p.Percent != 96.4 {
+		t.Fatalf("%+v", p)
+	}
+	var q tracearr.Play
+	if err := json.Unmarshal([]byte(`{"progress_ms":null,"duration_ms":120000,"percent_complete":null}`), &q); err != nil || q.DurationMs != 120000 {
+		t.Fatalf("%v %+v", err, q)
 	}
 }

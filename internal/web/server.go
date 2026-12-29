@@ -162,12 +162,13 @@ type page struct {
 	Version string
 	Setup   []string // missing configuration hints
 	Issues  int
+	Boot    string // cache-busting token for static assets
 	Data    any
 }
 
 func (s *Server) render(w http.ResponseWriter, r *http.Request, name, title string, live bool, data any) {
 	cfg := s.app.Cfg.Get()
-	p := page{Title: title, Nav: name, Live: live, Job: s.app.Jobs.Status(), DryRun: s.app.DryRun, Version: s.app.Version, Data: data}
+	p := page{Boot: s.boot, Title: title, Nav: name, Live: live, Job: s.app.Jobs.Status(), DryRun: s.app.DryRun, Version: s.app.Version, Data: data}
 	if !cfg.RadarrConfigured() {
 		p.Setup = append(p.Setup, "Radarr")
 	}
@@ -651,6 +652,71 @@ type cleanupData struct {
 	SeriesOn  bool
 	HasPlan   bool
 	Safety    string
+	Groups    []issueGroup
+	WatchOK   bool
+}
+
+// issueGroup gathers every cleanup item of one movie (e.g. the same film left
+// in three genre folders) so it is reviewed and selected as a whole.
+type issueGroup struct {
+	Key     string
+	Title   string
+	Year    int
+	Movie   *library.Movie // nil when Radarr no longer knows the film
+	Issues  []library.Issue
+	Size    int64
+	LastRef bool
+	Places  []string
+}
+
+// groupIssues groups issues by movie (soft-matched folder name), keeping the
+// first-seen order of types, and attaches Radarr metadata when known.
+func groupIssues(issues []library.Issue, ix *library.Index) []issueGroup {
+	byNorm := map[string]*library.Movie{}
+	if ix != nil {
+		for k, m := range ix.Movies {
+			byNorm[library.NormalizeFolder(k)] = m
+		}
+	}
+	idx := map[string]int{}
+	var out []issueGroup
+	for _, iss := range issues {
+		key := library.NormalizeFolder(iss.Movie)
+		i, ok := idx[key]
+		if !ok {
+			i = len(out)
+			idx[key] = i
+			g := issueGroup{Key: key, Title: iss.Movie}
+			if m := byNorm[key]; m != nil {
+				g.Movie, g.Title, g.Year = m, m.Title, m.Year
+			}
+			out = append(out, g)
+		}
+		g := &out[i]
+		g.Issues = append(g.Issues, iss)
+		g.Size += iss.Size
+		g.LastRef = g.LastRef || iss.LastRef
+		place := iss.Place
+		if !containsStr(g.Places, place) {
+			g.Places = append(g.Places, place)
+		}
+	}
+	sort.SliceStable(out, func(a, b int) bool {
+		if out[a].Size != out[b].Size {
+			return out[a].Size > out[b].Size
+		}
+		return strings.ToLower(out[a].Title) < strings.ToLower(out[b].Title)
+	})
+	return out
+}
+
+func containsStr(s []string, v string) bool {
+	for _, x := range s {
+		if x == v {
+			return true
+		}
+	}
+	return false
 }
 
 type typeCount struct {
@@ -694,6 +760,8 @@ func (s *Server) cleanup(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		d.Total = len(plan.Issues)
+		d.Groups = groupIssues(d.Issues, ix)
+		d.WatchOK = ix.WatchOK
 		if err := library.SafetyCheck(ix, plan, cfg.Cleanup.SafetyPercent); err != nil && cfg.Cleanup.Mode == config.CleanupAuto {
 			d.Safety = err.Error()
 		}

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -44,25 +45,62 @@ func (c *Client) get(ctx context.Context, path string, q url.Values, out any) er
 	return json.Unmarshal(body, out)
 }
 
+// Int64 accepts a JSON number, a numeric string ("5400000", as PostgreSQL
+// bigint/numeric columns come out of raw SQL) or null.
+type Int64 int64
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (n *Int64) UnmarshalJSON(b []byte) error {
+	s := strings.Trim(strings.TrimSpace(string(b)), `"`)
+	if s == "" || s == "null" {
+		*n = 0
+		return nil
+	}
+	f, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		return fmt.Errorf("nombre invalide %q", s)
+	}
+	*n = Int64(f)
+	return nil
+}
+
+// Float accepts a JSON number, a numeric string or null.
+type Float float64
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (n *Float) UnmarshalJSON(b []byte) error {
+	s := strings.Trim(strings.TrimSpace(string(b)), `"`)
+	if s == "" || s == "null" {
+		*n = 0
+		return nil
+	}
+	f, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		return fmt.Errorf("nombre invalide %q", s)
+	}
+	*n = Float(f)
+	return nil
+}
+
 // Play is one resume chain (a viewing session, possibly paused and resumed).
 type Play struct {
-	ID              string  `json:"id"`
-	MediaType       string  `json:"media_type"`
-	Title           string  `json:"media_title"`
-	Year            int     `json:"year"`
-	TMDBID          int     `json:"tmdb_id"`
-	IMDBID          string  `json:"imdb_id"`
-	State           string  `json:"state"`
-	DurationMs      int64   `json:"duration_ms"`       // time actually watched
-	ProgressMs      int64   `json:"progress_ms"`       // last position
-	TotalDurationMs int64   `json:"total_duration_ms"` // movie length
-	Percent         float64 `json:"percent_complete"`
-	StartedAt       string  `json:"started_at"`
-	StoppedAt       string  `json:"stopped_at"`
-	Watched         bool    `json:"watched"`
-	Device          string  `json:"device"`
-	Player          string  `json:"player"`
-	Platform        string  `json:"platform"`
+	ID              string `json:"id"`
+	MediaType       string `json:"media_type"`
+	Title           string `json:"media_title"`
+	Year            Int64  `json:"year"`
+	TMDBID          Int64  `json:"tmdb_id"`
+	IMDBID          string `json:"imdb_id"`
+	State           string `json:"state"`
+	DurationMs      Int64  `json:"duration_ms"`       // time actually watched
+	ProgressMs      Int64  `json:"progress_ms"`       // last position
+	TotalDurationMs Int64  `json:"total_duration_ms"` // movie length
+	Percent         Float  `json:"percent_complete"`
+	StartedAt       string `json:"started_at"`
+	StoppedAt       string `json:"stopped_at"`
+	Watched         bool   `json:"watched"`
+	Device          string `json:"device"`
+	Player          string `json:"player"`
+	Platform        string `json:"platform"`
 	User            struct {
 		ID       string `json:"id"`
 		Username string `json:"username"`

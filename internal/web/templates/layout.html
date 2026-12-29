@@ -6,10 +6,10 @@
 <meta name="color-scheme" content="dark">
 <title>{{.Title}} — hardlinkerr</title>
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/app.css">
-<script src="/static/htmx.min.js" defer></script>
-<script src="/static/sse.js" defer></script>
-<script src="/static/app.js" defer></script>
+<link rel="stylesheet" href="/static/app.css?v={{.Boot}}">
+<script src="/static/htmx.min.js?v={{.Boot}}" defer></script>
+<script src="/static/sse.js?v={{.Boot}}" defer></script>
+<script src="/static/app.js?v={{.Boot}}" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Aller au contenu</a>
@@ -21,18 +21,18 @@
     </a>
     <nav aria-label="Navigation principale">
       <a href="/" {{if eq .Nav "dashboard"}}aria-current="page"{{end}}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Rangées</a>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Rangées</a>
       <a href="/library" {{if eq .Nav "library"}}aria-current="page"{{end}}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="16" rx="1"/><rect x="14" y="4" width="6" height="16" rx="1"/></svg>Bibliothèque</a>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><rect x="4" y="4" width="6" height="16" rx="1"/><rect x="14" y="4" width="6" height="16" rx="1"/></svg>Bibliothèque</a>
       <a href="/cleanup" {{if eq .Nav "cleanup"}}aria-current="page"{{end}}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>Nettoyage{{if .Issues}}<b class="badge" aria-label="{{.Issues}} à nettoyer">{{.Issues}}</b>{{end}}</a>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>Nettoyage{{if .Issues}}<b class="badge" aria-label="{{.Issues}} à nettoyer">{{.Issues}}</b>{{end}}</a>
       <a href="/folders" {{if eq .Nav "folders"}}aria-current="page"{{end}}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Dossiers</a>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Dossiers</a>
       <span class="nav-sep" aria-hidden="true"></span>
       <a href="/settings" {{if eq .Nav "settings"}}aria-current="page"{{end}}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Paramètres</a>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Paramètres</a>
       <a href="/logs" {{if eq .Nav "logs"}}aria-current="page"{{end}}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h4"/></svg>Journal</a>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h4"/></svg>Journal</a>
     </nav>
     <div class="rail-foot">
       {{if .DryRun}}<span class="pill pill-warn" title="Aucune modification n'est écrite sur le disque">Simulation</span>{{end}}

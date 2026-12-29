@@ -69,6 +69,13 @@
       const name = all.dataset.checkAll;
       const boxes = () => form.querySelectorAll('input[type=checkbox][name="' + name + '"]');
       const update = () => {
+        form.querySelectorAll("[data-group-check]").forEach((g) => {
+          const items = g.closest("article").querySelectorAll('input[type=checkbox][name="' + name + '"]');
+          const k = Array.from(items).filter((b) => b.checked).length;
+          g.checked = k > 0 && k === items.length;
+          g.indeterminate = k > 0 && k < items.length;
+          g.closest("article").classList.toggle("is-selected", k > 0);
+        });
         const n = Array.from(boxes()).filter((b) => b.checked).length;
         form.querySelectorAll("[data-selected-count]").forEach((el) => (el.textContent = n + (n > 1 ? " sélectionnés" : " sélectionné")));
         form.querySelectorAll("[data-needs-selection]").forEach((b) => (b.disabled = n === 0));
@@ -76,7 +83,12 @@
         all.indeterminate = n > 0 && n < boxes().length;
       };
       all.addEventListener("change", () => { boxes().forEach((b) => (b.checked = all.checked)); update(); });
-      form.addEventListener("change", (e) => { if (e.target.name === name) update(); });
+      form.addEventListener("change", (e) => {
+        if (e.target.matches("[data-group-check]")) {
+          e.target.closest("article").querySelectorAll('input[type=checkbox][name="' + name + '"]').forEach((c) => (c.checked = e.target.checked));
+        }
+        if (e.target.name === name || e.target.matches("[data-group-check]")) update();
+      });
       update();
     });
   }
