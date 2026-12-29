@@ -59,23 +59,41 @@
       <button class="btn btn-danger" type="submit" data-needs-selection disabled>{{if .Cleanup.Quarantine}}Mettre en quarantaine{{else}}Supprimer{{end}} la sélection</button>
       <button class="btn btn-quiet" type="submit" name="all" value="1">Tout traiter ({{len .Issues}}, {{bytes .TotalSize}})</button>
     </div>
-    <table class="table issues">
-      <thead><tr><th scope="col"><span class="sr">Sélection</span></th><th scope="col">Film</th><th scope="col">Emplacement</th><th scope="col">Problème</th><th scope="col" class="num">Taille</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
-      <tbody>
-      {{range .Issues}}
-      <tr>
-        <td><input type="checkbox" name="id" value="{{.ID}}" aria-label="Sélectionner {{.Title}}"></td>
-        <td><span class="title">{{.Title}}</span>{{if .File}}<span class="path">{{.File}}</span>{{end}}</td>
-        <td>{{.Place}}</td>
-        <td><span class="tag tag-{{.Type}}">{{issueLabel .Type}}</span> <span class="muted small">{{.Reason}}</span>
-          {{if .Correct}}<span class="small">Attendu dans : {{join .Correct ", "}}</span>{{end}}
-          {{if .LastRef}}<span class="tag tag-bad" title="Aucun autre lien vers ces données : la suppression libère réellement l'espace">dernier exemplaire</span>{{end}}</td>
-        <td class="num">{{bytes .Size}}</td>
-        <td><button class="btn btn-quiet btn-sm" type="button" hx-post="/cleanup/ignore" hx-confirm="unset" hx-vals='{"kind":"movies"}' hx-include="next input" hx-swap="none" title="Ne plus proposer ce film au nettoyage">Ignorer</button><input type="hidden" name="name" value="{{.Movie}}" form="none"></td>
-      </tr>
-      {{end}}
-      </tbody>
-    </table>
+    <div class="cgroups">
+    {{range .Groups}}
+    <article class="cgroup">
+      <label class="cg-check" title="Sélectionner tout ce film"><input type="checkbox" data-group-check aria-label="Tout sélectionner pour {{.Title}}"></label>
+      <span class="poster cg-poster">
+        <span class="poster-title" aria-hidden="true">{{.Title}}</span>
+        {{with .Movie}}{{if .Poster}}<img src="{{thumb .Poster "w154"}}" alt="" loading="lazy" width="80" height="120">{{end}}{{template "pbadge" dict "V" . "On" $.Data.WatchOK}}{{end}}
+      </span>
+      <div class="cg-body">
+        <header class="cg-head">
+          <h3>{{.Title}}{{if .Year}} <span class="muted">{{.Year}}</span>{{end}}</h3>
+          <span class="cg-size">{{bytes .Size}}{{if gt (len .Issues) 1}} <span class="muted">en {{len .Issues}} endroits</span>{{end}}</span>
+        </header>
+        <p class="cg-watch">{{if .Movie}}{{template "watchline" dict "V" .Movie "On" $.Data.WatchOK}}{{else}}<span class="muted">Film absent de Radarr : pas d'affiche ni d'historique.</span>{{end}}</p>
+        <ul class="cg-items">
+          {{range .Issues}}
+          <li>
+            <label class="cg-item">
+              <input type="checkbox" name="id" value="{{.ID}}" aria-label="{{issueLabel .Type}} dans {{.Place}}">
+              <span class="tag tag-{{.Type}}">{{issueLabel .Type}}</span>
+              <span class="cg-where"><strong>{{.Place}}</strong>{{if .File}}<span class="path">{{.File}}</span>{{end}}</span>
+            </label>
+            <span class="cg-reason">{{.Reason}}{{if .Correct}}. Attendu dans : {{join .Correct ", "}}{{end}}
+              {{if .LastRef}}<span class="tag tag-bad" title="Aucun autre lien vers ces données : la suppression libère réellement l'espace">dernier exemplaire</span>{{end}}</span>
+            <span class="cg-isize">{{bytes .Size}}</span>
+          </li>
+          {{end}}
+        </ul>
+      </div>
+      <div class="cg-actions">
+        <button class="btn btn-quiet btn-sm" type="button" hx-post="/cleanup/ignore" hx-confirm="unset" hx-vals='{"kind":"movies"}' hx-include="next input" hx-swap="none" title="Ne plus proposer ce film au nettoyage">Ignorer</button>{{with index .Issues 0}}<input type="hidden" name="name" value="{{.Movie}}" form="none">{{end}}
+      </div>
+    </article>
+    {{end}}
+    </div>
   </form>
   {{end}}
 

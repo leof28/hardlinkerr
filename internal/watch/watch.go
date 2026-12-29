@@ -184,7 +184,8 @@ func Aggregate(plays []tracearr.Play, ids []tracearr.Identity, requests []seerr.
 		if pl.TMDBID == 0 || (pl.MediaType != "" && pl.MediaType != "movie") {
 			continue
 		}
-		w := get(pl.TMDBID)
+		tmdb := int(pl.TMDBID)
+		w := get(tmdb)
 		start := unix(pl.StartedAt)
 		last := unix(pl.StoppedAt)
 		if last == 0 {
@@ -198,7 +199,7 @@ func Aggregate(plays []tracearr.Play, ids []tracearr.Identity, requests []seerr.
 			name = "Inconnu"
 		}
 		w.Plays++
-		w.WatchMs += pl.DurationMs
+		w.WatchMs += int64(pl.DurationMs)
 		if pl.Watched {
 			w.Completed++
 			if last > w.LastSeen {
@@ -209,27 +210,27 @@ func Aggregate(plays []tracearr.Play, ids []tracearr.Identity, requests []seerr.
 			w.Last = last
 		}
 		if len(w.Recent) < recentMax {
-			w.Recent = append(w.Recent, library.PlayBrief{Name: name, Start: start, WatchMs: pl.DurationMs,
-				Percent: pl.Percent, Watched: pl.Watched, Device: device(pl)})
+			w.Recent = append(w.Recent, library.PlayBrief{Name: name, Start: start, WatchMs: int64(pl.DurationMs),
+				Percent: float64(pl.Percent), Watched: pl.Watched, Device: device(pl)})
 		}
-		if viewerIdx[pl.TMDBID] == nil {
-			viewerIdx[pl.TMDBID] = map[string]int{}
+		if viewerIdx[tmdb] == nil {
+			viewerIdx[tmdb] = map[string]int{}
 		}
 		key := pl.User.ID
 		if key == "" {
 			key = "name:" + name
 		}
-		i, ok := viewerIdx[pl.TMDBID][key]
+		i, ok := viewerIdx[tmdb][key]
 		if !ok {
 			i = len(w.Viewers)
-			viewerIdx[pl.TMDBID][key] = i
+			viewerIdx[tmdb][key] = i
 			w.Viewers = append(w.Viewers, library.Viewer{UserID: pl.User.ID, Name: name, Device: device(pl)})
 		}
 		v := &w.Viewers[i]
 		v.Plays++
-		v.WatchMs += pl.DurationMs
+		v.WatchMs += int64(pl.DurationMs)
 		v.Watched = v.Watched || pl.Watched
-		pct := pl.Percent
+		pct := float64(pl.Percent)
 		if pl.Watched && pct == 0 {
 			pct = 100
 		}

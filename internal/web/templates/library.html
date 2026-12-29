@@ -36,8 +36,8 @@
       </select>
     </label>
     <div class="viewswitch" role="radiogroup" aria-label="Affichage">
-      <label title="Affiches"><input type="radio" name="view" value="" {{if ne .View "list"}}checked{{end}}><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="2.5" y="11.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="11.5" width="6" height="6" rx="1.5"/></svg><span class="sr">Affiches</span></label>
-      <label title="Liste"><input type="radio" name="view" value="list" {{if eq .View "list"}}checked{{end}}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg><span class="sr">Liste</span></label>
+      <label title="Affiches"><input type="radio" name="view" value="" {{if ne .View "list"}}checked{{end}}><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" aria-hidden="true"><rect x="2.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="2.5" y="11.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="11.5" width="6" height="6" rx="1.5"/></svg><span class="sr">Affiches</span></label>
+      <label title="Liste"><input type="radio" name="view" value="list" {{if eq .View "list"}}checked{{end}}><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg><span class="sr">Liste</span></label>
     </div>
   </div>
   <div class="chips" role="radiogroup" aria-label="Filtrer">

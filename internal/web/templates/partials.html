@@ -160,7 +160,7 @@
 {{if and .On $w}}{{$st := $w.State}}
   {{if eq $st "seen"}}{{$n := $w.Completed}}{{if eq $n 0}}{{$n = 1}}{{end}}
   <span class="pb pb-seen" title="Vu {{if gt $n 1}}{{$n}} fois{{else}}une fois{{end}}{{if $w.LastSeen}}, dernière fois le {{date (unixTime $w.LastSeen)}}{{end}}">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>{{if gt $n 1}}<b>{{$n}}</b>{{end}}<span class="sr">Vu {{$n}} fois</span></span>
+    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>{{if gt $n 1}}<b>{{$n}}</b>{{end}}<span class="sr">Vu {{$n}} fois</span></span>
   {{if $w.LastSeen}}<span class="pb-cap">Vu {{agoShort (unixTime $w.LastSeen)}}</span>{{end}}
   {{else if eq $st "abandoned"}}{{$p := $w.MaxPercent}}
   <span class="pb pb-part" title="Commencé mais pas terminé : {{pctf $p}} au maximum{{if $w.Last}}, le {{date (unixTime $w.Last)}}{{end}}">{{pctf $p}}</span>
@@ -170,6 +170,17 @@
   <span class="pb pb-never" title="Personne ne l'a encore regardé">Non vu</span>
   {{end}}
 {{else if .V.WatchDates}}{{$n := len .V.WatchDates}}
-  <span class="pb pb-seen" title="Vu {{$n}} fois (Jellystat)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>{{if gt $n 1}}<b>{{$n}}</b>{{end}}</span>
+  <span class="pb pb-seen" title="Vu {{$n}} fois (Jellystat)"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>{{if gt $n 1}}<b>{{$n}}</b>{{end}}</span>
 {{end}}
+{{end}}
+
+{{/* One-line watch summary. Input: dict "V" <movie> "On" <Tracearr data available>. */}}
+{{define "watchline"}}{{$w := .V.Watch}}
+{{if and .On $w}}{{$st := $w.State}}
+  {{if eq $st "seen"}}{{$n := $w.Completed}}{{if eq $n 0}}{{$n = 1}}{{end}}<b class="c-ok">Vu {{if gt $n 1}}{{$n}} fois{{else}}une fois{{end}}</b>{{if $w.LastSeen}}, dernière fois {{ago (unixTime $w.LastSeen)}}{{end}}
+  {{else if eq $st "abandoned"}}<b class="c-warn">Arrêté à {{pctf $w.MaxPercent}}</b>{{if $w.Last}}, {{ago (unixTime $w.Last)}}{{end}}
+  {{else}}<b class="muted">Jamais vu</b>{{end}}{{if $w.Viewers}} par {{range $i, $v := $w.Viewers}}{{if lt $i 4}}{{if $i}}, {{end}}{{$v.Name}}{{end}}{{end}}{{if gt (len $w.Viewers) 4}} et {{sub (len $w.Viewers) 4}} autre(s){{end}}{{end}}.
+  {{with $w.Requester}}Demandé par {{.Name}}{{if .Matched}}{{$rs := $w.RequesterState}}, {{if eq $rs "seen"}}<b class="c-ok">vu</b>{{else if eq $rs "abandoned"}}<b class="c-warn">arrêté</b>{{else}}<b class="c-bad">pas vu</b>{{end}}{{end}}.{{end}}
+{{else if .V.WatchDates}}<b class="c-ok">Vu {{len .V.WatchDates}} fois</b> (Jellystat).
+{{else}}<span class="muted">Pas de données de visionnage.</span>{{end}}
 {{end}}
