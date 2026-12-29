@@ -28,7 +28,7 @@
 {{with .View}}
 <article class="sheet">
   <header class="sheet-head">
-    {{if .Poster}}<img class="sheet-poster" src="{{thumb .Poster "w342"}}" alt="" width="140" height="210">{{else}}<div class="sheet-poster ph"></div>{{end}}
+    <div class="sheet-poster-wrap">{{if .Poster}}<img class="sheet-poster" src="{{thumb .Poster "w342"}}" alt="" width="140" height="210">{{else}}<div class="sheet-poster ph"></div>{{end}}{{template "pbadge" dict "V" . "On" $.WatchOK}}</div>
     <div>
       <h2>{{.Title}}{{if .Year}} <span class="muted">{{.Year}}</span>{{end}}</h2>
       {{if and .OriginalTitle (ne .OriginalTitle .Title)}}<p class="muted">{{.OriginalTitle}}</p>{{end}}
@@ -153,4 +153,23 @@
     {{else}}<p class="muted">Personne ne l'a encore regardé.</p>{{end}}
   {{end}}
 </section>
+{{end}}
+
+{{/* Watch badge overlaid on a poster. Input: dict "V" <movie view> "On" <Tracearr data available>. */}}
+{{define "pbadge"}}{{$w := .V.Watch}}
+{{if and .On $w}}{{$st := $w.State}}
+  {{if eq $st "seen"}}{{$n := $w.Completed}}{{if eq $n 0}}{{$n = 1}}{{end}}
+  <span class="pb pb-seen" title="Vu {{if gt $n 1}}{{$n}} fois{{else}}une fois{{end}}{{if $w.LastSeen}}, dernière fois le {{date (unixTime $w.LastSeen)}}{{end}}">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>{{if gt $n 1}}<b>{{$n}}</b>{{end}}<span class="sr">Vu {{$n}} fois</span></span>
+  {{if $w.LastSeen}}<span class="pb-cap">Vu {{agoShort (unixTime $w.LastSeen)}}</span>{{end}}
+  {{else if eq $st "abandoned"}}{{$p := $w.MaxPercent}}
+  <span class="pb pb-part" title="Commencé mais pas terminé : {{pctf $p}} au maximum{{if $w.Last}}, le {{date (unixTime $w.Last)}}{{end}}">{{pctf $p}}</span>
+  <span class="pb-cap pb-cap-part">Arrêté {{agoShort (unixTime $w.Last)}}</span>
+  <span class="pb-bar"><i style="width:{{pctw $p}}%"></i></span>
+  {{else}}
+  <span class="pb pb-never" title="Personne ne l'a encore regardé">Non vu</span>
+  {{end}}
+{{else if .V.WatchDates}}{{$n := len .V.WatchDates}}
+  <span class="pb pb-seen" title="Vu {{$n}} fois (Jellystat)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>{{if gt $n 1}}<b>{{$n}}</b>{{end}}</span>
+{{end}}
 {{end}}

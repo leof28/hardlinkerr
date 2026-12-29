@@ -92,6 +92,8 @@ type Movie struct {
 // WatchInfo summarises who watched a movie (from Tracearr) and who asked for it (from Seerr).
 type WatchInfo struct {
 	Plays     int         `json:"plays"`
+	Completed int         `json:"completed"`          // plays watched to the end
+	LastSeen  int64       `json:"lastSeen,omitempty"` // last completed play (unix)
 	WatchMs   int64       `json:"watchMs"`
 	Last      int64       `json:"last,omitempty"` // unix seconds
 	Viewers   []Viewer    `json:"viewers,omitempty"`

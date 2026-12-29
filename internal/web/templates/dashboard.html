@@ -47,6 +47,7 @@
         <button class="poster" hx-get="/library/movie?key={{.SourceDir | urlquery}}" hx-target="#drawer-body" title="{{.Title}}{{if .Year}} ({{.Year}}){{end}}">
           <span class="poster-title" aria-hidden="true">{{.Title}}</span>
           <img src="{{thumb .Poster "w154"}}" alt="{{.Title}}" loading="lazy" width="92" height="138" data-hide-broken>
+          {{template "pbadge" dict "V" . "On" $.Data.WatchOK}}
         </button>
         {{end}}
         {{if gt .Movies (len .Posters)}}<a class="poster poster-more" href="/library?folder={{.Folder}}">+{{sub .Movies (len .Posters)}}</a>{{end}}

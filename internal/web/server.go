@@ -317,6 +317,7 @@ type dashboardData struct {
 	TrashSize  int64
 	TrashN     int
 	WatchOn    bool
+	WatchOK    bool
 	Unwatched  int
 	Abandoned  int
 	ReqNotSeen int
@@ -361,6 +362,7 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	if ix != nil && (ix.WatchOK || ix.RequestsOK) && plan != nil {
 		d.WatchOn = true
+		d.WatchOK = ix.WatchOK
 		for _, v := range plan.Views {
 			for _, k := range watchKeys(v) {
 				switch k {
@@ -429,6 +431,7 @@ func lastPlay(m *library.Movie) int64 {
 
 type libraryData struct {
 	Q, State, Folder, Sort string
+	View                   string // "" (posters) or "list"
 	Page, Pages, Total     int
 	Rows                   []*library.MovieView
 	Folders                []string
@@ -444,7 +447,10 @@ const pageSize = 60
 
 func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	d := libraryData{Q: strings.TrimSpace(q.Get("q")), State: q.Get("state"), Folder: q.Get("folder"), Sort: q.Get("sort"), Counts: map[string]int{}}
+	d := libraryData{Q: strings.TrimSpace(q.Get("q")), State: q.Get("state"), Folder: q.Get("folder"), Sort: q.Get("sort"), View: q.Get("view"), Counts: map[string]int{}}
+	if d.View != "list" {
+		d.View = ""
+	}
 	d.Page, _ = strconv.Atoi(q.Get("page"))
 	if d.Page < 1 {
 		d.Page = 1
@@ -535,7 +541,7 @@ func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	vals := url.Values{}
-	for k, v := range map[string]string{"q": d.Q, "state": d.State, "folder": d.Folder, "sort": d.Sort} {
+	for k, v := range map[string]string{"q": d.Q, "state": d.State, "folder": d.Folder, "sort": d.Sort, "view": d.View} {
 		if v != "" {
 			vals.Set(k, v)
 		}

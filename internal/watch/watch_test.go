@@ -40,6 +40,9 @@ func TestAggregate(t *testing.T) {
 
 	got := Aggregate(plays, ids, reqs)
 	m := got[100]
+	if m.Completed != 1 || m.LastSeen == 0 {
+		t.Fatalf("completed: %+v", m)
+	}
 	if m.Plays != 3 || len(m.Viewers) != 2 || m.WatchMs != (50+70+35)*60000 {
 		t.Fatalf("movie 100: %+v", m)
 	}
