@@ -306,3 +306,22 @@ dialog::backdrop { background: rgb(10 8 16 / .65); backdrop-filter: blur(2px); }
 }
 .badge { margin-left: auto; font-size: .75rem; font-weight: 700; background: color-mix(in srgb, var(--bad) 22%, transparent); color: var(--bad); border-radius: 999px; padding: 0 .45rem; }
 @media (max-width: 820px) { .badge { position: absolute; margin: 0 0 0 1.2rem; } .rail nav a { position: relative; } }
+
+/* ---------- watch status ---------- */
+.wchip { display: inline-block; font-size: .78rem; font-weight: 700; padding: .05rem .5rem; border-radius: 999px; white-space: nowrap; }
+.w-seen { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.w-ab { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.w-never { color: var(--muted); background: var(--surface-2); }
+.cell-watch { min-width: 11rem; }
+.req { display: block; font-size: .8rem; color: var(--muted); margin-top: .15rem; }
+.req b { font-weight: 700; }
+.reqbox { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: var(--r); margin-bottom: .8rem; }
+.viewers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .7rem; }
+.v-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.v-name { font-weight: 700; }
+.viewers p { margin: .25rem 0 0; }
+.bar { height: 5px; border-radius: 5px; background: var(--line); overflow: hidden; margin-top: .35rem; }
+.bar span { display: block; height: 100%; }
+.bar-ok { background: var(--ok); } .bar-warn { background: var(--warn); }
+.sessions { margin-top: .8rem; font-size: .88rem; }
+.sessions summary { cursor: pointer; color: var(--muted); }

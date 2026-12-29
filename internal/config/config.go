@@ -79,6 +79,10 @@ type Config struct {
 	SeriesCheck      SeriesCheck             `json:"seriesCheck"`
 	JellystatURL     string                  `json:"jellystatUrl"`
 	JellystatAPIKey  string                  `json:"jellystatApiKey"`
+	TracearrURL      string                  `json:"tracearrUrl"`
+	TracearrAPIKey   string                  `json:"tracearrApiKey"`
+	SeerrURL         string                  `json:"seerrUrl"`
+	SeerrAPIKey      string                  `json:"seerrApiKey"`
 	Cleanup          CleanupConfig           `json:"cleanup"`
 	// Workers is the number of parallel filesystem workers used while scanning.
 	Workers int `json:"workers"`
@@ -281,6 +285,8 @@ func (c *Config) normalize() {
 	c.RadarrURL = normURL(c.RadarrURL)
 	c.SonarrURL = normURL(c.SonarrURL)
 	c.JellystatURL = normURL(c.JellystatURL)
+	c.TracearrURL = normURL(c.TracearrURL)
+	c.SeerrURL = normURL(c.SeerrURL)
 	c.TMDBCountry = strings.ToUpper(strings.TrimSpace(c.TMDBCountry))
 	if c.TMDBCountry == "" {
 		c.TMDBCountry = "FR"
@@ -396,6 +402,12 @@ func (c Config) SonarrConfigured() bool { return c.SonarrURL != "" && c.SonarrAP
 // JellystatConfigured reports whether Jellystat credentials are present.
 func (c Config) JellystatConfigured() bool { return c.JellystatURL != "" && c.JellystatAPIKey != "" }
 
+// TracearrConfigured reports whether Tracearr credentials are present.
+func (c Config) TracearrConfigured() bool { return c.TracearrURL != "" && c.TracearrAPIKey != "" }
+
+// SeerrConfigured reports whether Jellyseerr/Overseerr credentials are present.
+func (c Config) SeerrConfigured() bool { return c.SeerrURL != "" && c.SeerrAPIKey != "" }
+
 // TrashDir returns the quarantine directory.
 func (c Config) TrashDir() string { return filepath.Join(c.MediaRoot, TrashDirName) }
 
@@ -419,6 +431,12 @@ func applyEnv(cfg *Config) {
 	str("TMDB_API_KEY", &cfg.TMDBAPIKey)
 	str("JELLYSTAT_URL", &cfg.JellystatURL)
 	str("JELLYSTAT_API_KEY", &cfg.JellystatAPIKey)
+	str("TRACEARR_URL", &cfg.TracearrURL)
+	str("TRACEARR_API_KEY", &cfg.TracearrAPIKey)
+	str("SEERR_URL", &cfg.SeerrURL)
+	str("JELLYSEERR_URL", &cfg.SeerrURL)
+	str("SEERR_API_KEY", &cfg.SeerrAPIKey)
+	str("JELLYSEERR_API_KEY", &cfg.SeerrAPIKey)
 	str("LISTEN_ADDR", &cfg.ListenAddr)
 	if v := os.Getenv("DRY_RUN"); v != "" {
 		cfg.DryRun, _ = strconv.ParseBool(v)

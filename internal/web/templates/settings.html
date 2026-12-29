@@ -34,7 +34,19 @@
       <div class="svc-test"><button type="button" class="btn btn-quiet btn-sm" hx-post="/settings/test/sonarr" hx-include="closest fieldset" hx-target="next .test-slot" hx-swap="innerHTML">Tester</button><span class="test-slot"></span></div>
     </fieldset>
     <fieldset class="svc">
-      <legend>Jellystat <span class="muted small">historique de visionnage</span></legend>
+      <legend>Tracearr <span class="muted small">qui a vu quoi, combien de temps, films abandonnés</span></legend>
+      <label>URL <input name="tracearrUrl" value="{{$c.TracearrURL}}" placeholder="http://192.168.1.10:3000" spellcheck="false"></label>
+      <label>Clé API publique <input name="tracearrApiKey" value="{{call $sec $c.TracearrAPIKey}}" placeholder="trr_pub_…" autocomplete="off" spellcheck="false"><small>Tracearr → Settings → Data &amp; API → API.</small></label>
+      <div class="svc-test"><button type="button" class="btn btn-quiet btn-sm" hx-post="/settings/test/tracearr" hx-include="closest fieldset" hx-target="next .test-slot" hx-swap="innerHTML">Tester</button><span class="test-slot"></span></div>
+    </fieldset>
+    <fieldset class="svc">
+      <legend>Jellyseerr <span class="muted small">qui a demandé chaque film (Overseerr et Seerr aussi)</span></legend>
+      <label>URL <input name="seerrUrl" value="{{$c.SeerrURL}}" placeholder="http://192.168.1.10:5055" spellcheck="false"></label>
+      <label>Clé API <input name="seerrApiKey" value="{{call $sec $c.SeerrAPIKey}}" autocomplete="off" spellcheck="false"><small>Jellyseerr → Paramètres → Général → Clé API.</small></label>
+      <div class="svc-test"><button type="button" class="btn btn-quiet btn-sm" hx-post="/settings/test/seerr" hx-include="closest fieldset" hx-target="next .test-slot" hx-swap="innerHTML">Tester</button><span class="test-slot"></span></div>
+    </fieldset>
+    <fieldset class="svc">
+      <legend>Jellystat <span class="muted small">historique simple, inutile si Tracearr est configuré</span></legend>
       <label>URL <input name="jellystatUrl" value="{{$c.JellystatURL}}" placeholder="http://192.168.1.10:3000" spellcheck="false"></label>
       <label>Clé API <input name="jellystatApiKey" value="{{call $sec $c.JellystatAPIKey}}" autocomplete="off" spellcheck="false"></label>
       <div class="svc-test"><button type="button" class="btn btn-quiet btn-sm" hx-post="/settings/test/jellystat" hx-include="closest fieldset" hx-target="next .test-slot" hx-swap="innerHTML">Tester</button><span class="test-slot"></span></div>

@@ -21,6 +21,7 @@ import (
 	"github.com/leof28/hardlinkerr/internal/radarr"
 	"github.com/leof28/hardlinkerr/internal/sonarr"
 	"github.com/leof28/hardlinkerr/internal/tmdb"
+	"github.com/leof28/hardlinkerr/internal/watch"
 )
 
 // App is the application core shared by the web UI, cron and CLI.
@@ -30,6 +31,7 @@ type App struct {
 	Act    *activity.Store
 	Ignore *ignore.Store
 	TMDB   *tmdb.Client
+	Watch  *watch.Provider
 	Jobs   *jobs.Manager
 	DryRun bool
 	// Version is shown in the UI.
@@ -54,6 +56,7 @@ func New(cfg *config.Store, log *slog.Logger, dryRun bool) *App {
 		Act:     activity.New(c.ConfigDir),
 		Ignore:  ignore.New(c.ConfigDir),
 		TMDB:    tmdb.New(c.ConfigDir),
+		Watch:   watch.New(c.ConfigDir),
 		Jobs:    jobs.New(),
 		pending: map[string]bool{},
 	}
@@ -120,7 +123,7 @@ func (a *App) scanner(cfg config.Config, report library.ProgressFunc) *library.S
 	if cfg.TMDBAPIKey != "" {
 		tc = a.TMDB
 	}
-	return &library.Scanner{Cfg: cfg, Radarr: a.Radarr(cfg), TMDB: tc, Jelly: jelly, Log: a.Log, Progress: report}
+	return &library.Scanner{Cfg: cfg, Radarr: a.Radarr(cfg), TMDB: tc, Jelly: jelly, Watch: a.Watch, Log: a.Log, Progress: report}
 }
 
 // Radarr returns a client for the current settings.

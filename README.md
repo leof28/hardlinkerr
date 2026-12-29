@@ -24,6 +24,7 @@ Range automatiquement les films Radarr dans des **dossiers de genre, de studio o
   - *Dossier sans vidéo* : dossier (dans « A trier » ou une rangée) qui ne contient plus que des métadonnées (`movie.nfo`, `folder.jpg`…). Un dossier contenant un sous-dossier ou un fichier inconnu, ou modifié il y a moins de 2 h, n'est jamais proposé.
 - **Nettoyage manuel ou automatique**, au choix dans l'interface. Une **quarantaine** (`.hardlinkerr-trash`, ignorée par Jellyfin) est purgée après N jours, et un **garde-fou** bloque le mode auto si une part anormale de la bibliothèque serait supprimée (source démontée, Radarr en panne…).
 - Séries orphelines (Sonarr + dossier Check), historique Jellystat, plateformes de streaming TMDB (cache expirant).
+- **Visionnage (Tracearr + Jellyseerr)** : pour chaque film, qui l'a vu, combien de temps, jusqu'où (film abandonné à 41 %…), et si **le demandeur** l'a regardé. Filtres « Jamais vus », « Abandonnés » et « Pas vus par le demandeur » dans la bibliothèque. Le demandeur Jellyseerr est relié à son compte Tracearr par son identifiant Jellyfin, sinon par son nom. L'historique est mis en cache : un rechargement complet par jour, puis seules les nouvelles lectures.
 - Cron, webhooks Radarr/Jellyfin (synchro ciblée du film concerné, rafales regroupées), CLI.
 
 ## Performances
@@ -58,7 +59,7 @@ Options : `--config PATH`, `--dry-run`, `--log-level DEBUG|INFO|WARN|ERROR`, `--
 
 ## Configuration
 
-`config.json` dans `CONFIG_DIR` (par défaut `/app/config`) est modifié par l'interface. Un ancien `config.yaml` est migré automatiquement au premier démarrage. Les variables d'environnement l'emportent : `RADARR_URL`, `RADARR_API_KEY` (ou `API_KEY`), `SONARR_URL`, `SONARR_API_KEY`, `TMDB_API_KEY`, `JELLYSTAT_URL`, `JELLYSTAT_API_KEY`, `SOURCE_ROOT`, `MEDIA_ROOT`, `SERIES_SOURCE_ROOT`, `SERIES_CHECK_ROOT`, `OWNER_USER`, `OWNER_GROUP`, `LISTEN_ADDR`, `WORKERS`, `DRY_RUN`.
+`config.json` dans `CONFIG_DIR` (par défaut `/app/config`) est modifié par l'interface. Un ancien `config.yaml` est migré automatiquement au premier démarrage. Les variables d'environnement l'emportent : `RADARR_URL`, `RADARR_API_KEY` (ou `API_KEY`), `SONARR_URL`, `SONARR_API_KEY`, `TMDB_API_KEY`, `JELLYSTAT_URL`, `JELLYSTAT_API_KEY`, `TRACEARR_URL`, `TRACEARR_API_KEY`, `SEERR_URL` (ou `JELLYSEERR_URL`), `SEERR_API_KEY`, `SOURCE_ROOT`, `MEDIA_ROOT`, `SERIES_SOURCE_ROOT`, `SERIES_CHECK_ROOT`, `OWNER_USER`, `OWNER_GROUP`, `LISTEN_ADDR`, `WORKERS`, `DRY_RUN`.
 
 Voir [configs/config.example.json](configs/config.example.json).
 

@@ -26,6 +26,8 @@ import (
 	"github.com/leof28/hardlinkerr/internal/jobs"
 	"github.com/leof28/hardlinkerr/internal/library"
 	"github.com/leof28/hardlinkerr/internal/scheduler"
+	"github.com/leof28/hardlinkerr/internal/seerr"
+	"github.com/leof28/hardlinkerr/internal/tracearr"
 )
 
 //go:embed templates/*.html
@@ -304,16 +306,20 @@ type shelf struct {
 }
 
 type dashboardData struct {
-	Index     *library.Index
-	Plan      *library.Plan
-	Shelves   []shelf
-	Activity  any
-	NextSync  time.Time
-	AutoSync  bool
-	Cleanup   config.CleanupConfig
-	LastAuto  string
-	TrashSize int64
-	TrashN    int
+	Index      *library.Index
+	Plan       *library.Plan
+	Shelves    []shelf
+	Activity   any
+	NextSync   time.Time
+	AutoSync   bool
+	Cleanup    config.CleanupConfig
+	LastAuto   string
+	TrashSize  int64
+	TrashN     int
+	WatchOn    bool
+	Unwatched  int
+	Abandoned  int
+	ReqNotSeen int
 }
 
 func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
@@ -353,11 +359,70 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	if ix != nil && (ix.WatchOK || ix.RequestsOK) && plan != nil {
+		d.WatchOn = true
+		for _, v := range plan.Views {
+			for _, k := range watchKeys(v) {
+				switch k {
+				case "unwatched":
+					d.Unwatched++
+				case "abandoned":
+					d.Abandoned++
+				case "reqnotseen":
+					d.ReqNotSeen++
+				}
+			}
+		}
+	}
 	for _, b := range library.ListTrash(cfg.TrashDir()) {
 		d.TrashN += b.Items
 		d.TrashSize += b.Size
 	}
 	s.render(w, r, "dashboard", "Accueil", true, d)
+}
+
+// ---------- watch helpers ----------
+
+// watchKeys returns the watch filters a movie matches: "unwatched", "abandoned", "reqnotseen".
+func watchKeys(v *library.MovieView) []string {
+	var out []string
+	if w := v.Watch; w != nil {
+		switch w.State() {
+		case library.WatchNone:
+			out = append(out, "unwatched")
+		case library.WatchAbandoned:
+			out = append(out, "abandoned")
+		}
+		if rs := w.RequesterState(); rs == library.WatchNone || rs == library.WatchAbandoned {
+			out = append(out, "reqnotseen")
+		}
+	} else if len(v.WatchDates) == 0 {
+		out = append(out, "unwatched")
+	}
+	return out
+}
+
+func hasKey(keys []string, k string) bool {
+	for _, x := range keys {
+		if x == k {
+			return true
+		}
+	}
+	return false
+}
+
+func playCount(m *library.Movie) int {
+	if m.Watch != nil {
+		return m.Watch.Plays
+	}
+	return len(m.WatchDates)
+}
+
+func lastPlay(m *library.Movie) int64 {
+	if m.Watch != nil {
+		return m.Watch.Last
+	}
+	return 0
 }
 
 // ---------- library ----------
@@ -369,6 +434,8 @@ type libraryData struct {
 	Folders                []string
 	Counts                 map[string]int
 	Jelly                  bool
+	Watch                  bool // Tracearr data available
+	Requests               bool // Seerr data available
 	HasPlan                bool
 	PrevURL, NextURL       template.URL
 }
@@ -384,6 +451,8 @@ func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 	}
 	ix, plan := s.app.Snapshot()
 	d.Jelly = ix != nil && ix.JellyOK
+	d.Watch = ix != nil && ix.WatchOK
+	d.Requests = ix != nil && ix.RequestsOK
 	if plan != nil {
 		d.HasPlan = true
 		needle := library.NormalizeFolder(d.Q)
@@ -396,6 +465,9 @@ func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 			}
 			if v.Issues > 0 {
 				d.Counts["issues"]++
+			}
+			for _, k := range watchKeys(v) {
+				d.Counts[k]++
 			}
 			if d.Q != "" && !strings.Contains(library.NormalizeFolder(v.Title+" "+v.OriginalTitle+" "+v.SourceDir), needle) {
 				continue
@@ -413,8 +485,8 @@ func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 				if v.Issues == 0 {
 					continue
 				}
-			case "unwatched":
-				if len(v.WatchDates) > 0 {
+			case "unwatched", "abandoned", "reqnotseen":
+				if !hasKey(watchKeys(v), d.State) {
 					continue
 				}
 			}
@@ -438,7 +510,9 @@ func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 		case "size":
 			sort.SliceStable(rows, func(i, j int) bool { return rows[i].Size > rows[j].Size })
 		case "watched":
-			sort.SliceStable(rows, func(i, j int) bool { return len(rows[i].WatchDates) > len(rows[j].WatchDates) })
+			sort.SliceStable(rows, func(i, j int) bool { return playCount(rows[i].Movie) > playCount(rows[j].Movie) })
+		case "lastplay":
+			sort.SliceStable(rows, func(i, j int) bool { return lastPlay(rows[i].Movie) > lastPlay(rows[j].Movie) })
 		}
 		for _, f := range plan.Stats.Folders {
 			if f.Active {
@@ -489,6 +563,7 @@ type movieData struct {
 	Extra   []string // category folders holding this movie but not expected
 	Pending int
 	Source  string
+	WatchOK bool
 }
 
 func (s *Server) movie(w http.ResponseWriter, r *http.Request) {
@@ -499,7 +574,7 @@ func (s *Server) movie(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v := plan.ByKey[key]
-	d := movieData{View: v, Source: filepath.Join(s.app.Cfg.Get().SourceRoot, v.SourceDir)}
+	d := movieData{View: v, Source: filepath.Join(s.app.Cfg.Get().SourceRoot, v.SourceDir), WatchOK: ix.WatchOK}
 	for _, iss := range plan.Issues {
 		if iss.Movie == v.SourceDir || iss.Movie == v.Key {
 			d.Issues = append(d.Issues, iss)
@@ -869,6 +944,10 @@ func (s *Server) saveSettings(w http.ResponseWriter, r *http.Request) {
 		c.TMDBCacheDays = n("tmdbCacheDays", 7)
 		c.JellystatURL = f("jellystatUrl")
 		c.JellystatAPIKey = config.KeepSecret(f("jellystatApiKey"), c.JellystatAPIKey)
+		c.TracearrURL = f("tracearrUrl")
+		c.TracearrAPIKey = config.KeepSecret(f("tracearrApiKey"), c.TracearrAPIKey)
+		c.SeerrURL = f("seerrUrl")
+		c.SeerrAPIKey = config.KeepSecret(f("seerrApiKey"), c.SeerrAPIKey)
 		c.SourceRoot = strings.TrimSpace(f("sourceRoot"))
 		c.MediaRoot = strings.TrimSpace(f("mediaRoot"))
 		c.SeriesSourceRoot = strings.TrimSpace(f("seriesSourceRoot"))
@@ -930,6 +1009,17 @@ func (s *Server) testService(w http.ResponseWriter, r *http.Request) {
 		cfg.JellystatURL, cfg.JellystatAPIKey = normalize(f("jellystatUrl")), config.KeepSecret(f("jellystatApiKey"), cfg.JellystatAPIKey)
 		if err = newJelly(cfg).Ping(ctx); err == nil {
 			msg = "Jellystat joignable"
+		}
+	case "tracearr":
+		url, key := normalize(f("tracearrUrl")), config.KeepSecret(f("tracearrApiKey"), cfg.TracearrAPIKey)
+		if err = tracearr.New(url, key).Ping(ctx); err == nil {
+			msg = "Tracearr joignable"
+		}
+	case "seerr":
+		url, key := normalize(f("seerrUrl")), config.KeepSecret(f("seerrApiKey"), cfg.SeerrAPIKey)
+		var name string
+		if name, err = seerr.New(url, key).Ping(ctx); err == nil {
+			msg = name + " joignable"
 		}
 	default:
 		http.Error(w, "service inconnu", 404)

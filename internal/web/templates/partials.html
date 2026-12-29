@@ -78,7 +78,8 @@
   {{end}}
 
   {{with .View}}
-  {{if .WatchDates}}
+  {{if $.View.Watch}}{{template "watchsection" $}}
+  {{else if .WatchDates}}
   <section>
     <h3>Visionnages <span class="muted">{{len .WatchDates}}</span></h3>
     <p class="muted small">{{range $i, $d := .WatchDates}}{{if lt $i 6}}{{with parseTime $d}}{{date .}}{{else}}{{$d}}{{end}}{{if lt $i 5}}, {{end}}{{end}}{{end}}</p>
@@ -102,4 +103,54 @@
     {{end}}
   </footer>
 </article>
+{{end}}
+
+{{define "watchcell"}}{{$w := .V.Watch}}
+{{if $w}}
+  {{if .On}}{{$st := $w.State}}
+  {{if eq $st "seen"}}<span class="wchip w-seen">Vu{{if gt $w.Plays 1}} ×{{$w.Plays}}{{end}}</span>
+  {{else if eq $st "abandoned"}}<span class="wchip w-ab">Abandonné à {{pctf $w.MaxPercent}}</span>
+  {{else}}<span class="wchip w-never">Jamais vu</span>{{end}}{{end}}
+  {{with $w.Requester}}<span class="req">{{.Name}}{{if and .Matched $.On}}{{$rs := $w.RequesterState}}{{if eq $rs "seen"}} <b class="c-ok">a vu</b>{{else if eq $rs "abandoned"}} <b class="c-warn">arrêté à {{pctf $w.RequesterView.Percent}}</b>{{else}} <b class="c-bad">pas vu</b>{{end}}{{end}}</span>{{end}}
+{{else if .V.WatchDates}}<span class="wchip w-seen">Vu ×{{len .V.WatchDates}}</span>
+{{else}}<span class="muted">—</span>{{end}}
+{{end}}
+
+{{define "watchsection"}}{{$w := .View.Watch}}{{$on := .WatchOK}}
+<section>
+  <h3>Visionnage{{if and $on $w.Plays}} <span class="muted">{{plural $w.Plays "lecture" "lectures"}}, {{dur $w.WatchMs}} au total</span>{{end}}</h3>
+  {{with $w.Requester}}
+  <div class="reqbox">
+    <span>Demandé par <strong>{{.Name}}</strong>{{if .At}} le {{date (unixTime .At)}}{{end}}</span>
+    {{if and .Matched $on}}{{$rs := $w.RequesterState}}{{$rv := $w.RequesterView}}
+      {{if eq $rs "seen"}}<span class="wchip w-seen">Vu par le demandeur</span>
+      {{else if eq $rs "abandoned"}}<span class="wchip w-ab">Arrêté à {{pctf $rv.Percent}}, {{ago (unixTime $rv.Last)}}</span>
+      {{else}}<span class="wchip w-never">Pas encore vu par le demandeur</span>{{end}}
+    {{else if $on}}<span class="muted small">Compte Tracearr du demandeur introuvable (nom ou identifiant Jellyfin différent).</span>{{end}}
+  </div>
+  {{end}}
+  {{if $on}}
+    {{if $w.Viewers}}
+    <ul class="viewers">
+      {{range $w.Viewers}}
+      <li>
+        <div class="v-head">
+          <span class="v-name">{{.Name}}</span>
+          {{if .Watched}}<span class="wchip w-seen">Vu</span>{{else if .Abandoned}}<span class="wchip w-ab">Abandonné à {{pctf .Percent}}</span>{{else}}<span class="wchip w-never">Aperçu</span>{{end}}
+        </div>
+        <div class="bar" role="img" aria-label="Progression maximale {{pctf .Percent}}"><span style="width:{{pctw .Percent}}%" class="{{if .Watched}}bar-ok{{else}}bar-warn{{end}}"></span></div>
+        <p class="muted small">{{plural .Plays "lecture" "lectures"}}, {{dur .WatchMs}} regardées, {{ago (unixTime .Last)}}{{if .Device}}, {{.Device}}{{end}}</p>
+      </li>
+      {{end}}
+    </ul>
+    {{if gt (len $w.Recent) 1}}
+    <details class="sessions"><summary>Toutes les sessions</summary>
+      <table class="table"><tbody>
+      {{range $w.Recent}}<tr><td>{{date (unixTime .Start)}}</td><td>{{.Name}}</td><td class="num">{{dur .WatchMs}}</td><td class="num">{{pctf .Percent}}</td><td class="muted small">{{.Device}}</td></tr>{{end}}
+      </tbody></table>
+    </details>
+    {{end}}
+    {{else}}<p class="muted">Personne ne l'a encore regardé.</p>{{end}}
+  {{end}}
+</section>
 {{end}}
