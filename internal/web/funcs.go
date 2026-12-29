@@ -183,7 +183,29 @@ func unixTime(u int64) time.Time {
 	return time.Unix(u, 0)
 }
 
+// agoShort is a compact relative date for poster captions: "aujourd'hui", "3 j", "2 sem.", "5 mois".
+func agoShort(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	d := time.Since(t)
+	switch days := int(d.Hours() / 24); {
+	case d < 20*time.Hour:
+		return "aujourd'hui"
+	case days < 2:
+		return "hier"
+	case days < 14:
+		return fmt.Sprintf("il y a %d j", days)
+	case days < 60:
+		return fmt.Sprintf("il y a %d sem.", days/7)
+	case days < 365:
+		return fmt.Sprintf("il y a %d mois", days/30)
+	}
+	return fmt.Sprintf("en %d", t.Year())
+}
+
 var funcs = template.FuncMap{
+	"agoShort": agoShort,
 	"dur":      dur,
 	"unixTime": unixTime,
 	"pctf":     func(f float64) string { return fmt.Sprintf("%.0f %%", f) },

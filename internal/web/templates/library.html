@@ -3,51 +3,64 @@
 <header class="page-head">
   <div>
     <h1>Bibliothèque</h1>
-    <p class="lede">Chaque film du dossier source et les rangées où il doit apparaître.</p>
+    <p class="lede">Chaque film du dossier source, ses rangées et qui l'a regardé.</p>
   </div>
 </header>
 
 {{if not .HasPlan}}
 <section class="empty"><h2>Pas encore de données</h2><p>Lancez un scan depuis l'accueil pour remplir la bibliothèque.</p><a class="btn btn-beam" href="/">Aller à l'accueil</a></section>
 {{else}}
-<form class="filters" hx-get="/library" hx-target="#results" hx-select="#results" hx-swap="outerHTML" hx-push-url="true"
+{{$s := .State}}
+<form class="toolbar" hx-get="/library" hx-target="#results" hx-select="#results" hx-swap="outerHTML" hx-push-url="true"
       hx-trigger="input from:#q delay:250ms, change">
-  <label class="search">
-    <span class="sr">Rechercher</span>
-    <input id="q" type="search" name="q" value="{{.Q}}" placeholder="Rechercher un film" autocomplete="off">
-  </label>
-  <div class="seg" role="radiogroup" aria-label="État">
-    {{$s := .State}}
-    <label><input type="radio" name="state" value="" {{if eq $s ""}}checked{{end}}><span>Tous <b>{{num (index .Counts "all")}}</b></span></label>
-    <label><input type="radio" name="state" value="todo" {{if eq $s "todo"}}checked{{end}}><span>À lier <b>{{num (index .Counts "todo")}}</b></span></label>
-    <label><input type="radio" name="state" value="ok" {{if eq $s "ok"}}checked{{end}}><span>Complets <b>{{num (index .Counts "ok")}}</b></span></label>
-    <label><input type="radio" name="state" value="none" {{if eq $s "none"}}checked{{end}}><span>Sans rangée <b>{{num (index .Counts "none")}}</b></span></label>
-    <label><input type="radio" name="state" value="issues" {{if eq $s "issues"}}checked{{end}}><span>À nettoyer <b>{{num (index .Counts "issues")}}</b></span></label>
+  <div class="toolbar-top">
+    <label class="search">
+      <span class="sr">Rechercher</span>
+      <input id="q" type="search" name="q" value="{{.Q}}" placeholder="Rechercher un film" autocomplete="off">
+    </label>
+    <label class="select">
+      <span class="sr">Rangée</span>
+      <select name="folder">
+        <option value="">Toutes les rangées</option>
+        {{$f := .Folder}}{{range .Folders}}<option {{if eq . $f}}selected{{end}}>{{.}}</option>{{end}}
+      </select>
+    </label>
+    <label class="select">
+      <span class="sr">Tri</span>
+      <select name="sort">
+        <option value="">Ajoutés récemment</option>
+        <option value="title" {{if eq .Sort "title"}}selected{{end}}>Titre (A → Z)</option>
+        <option value="size" {{if eq .Sort "size"}}selected{{end}}>Taille</option>
+        {{if or .Watch .Jelly}}<option value="watched" {{if eq .Sort "watched"}}selected{{end}}>Les plus vus</option>{{end}}
+        {{if .Watch}}<option value="lastplay" {{if eq .Sort "lastplay"}}selected{{end}}>Vus récemment</option>{{end}}
+      </select>
+    </label>
+    <div class="viewswitch" role="radiogroup" aria-label="Affichage">
+      <label title="Affiches"><input type="radio" name="view" value="" {{if ne .View "list"}}checked{{end}}><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="2.5" y="11.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="11.5" width="6" height="6" rx="1.5"/></svg><span class="sr">Affiches</span></label>
+      <label title="Liste"><input type="radio" name="view" value="list" {{if eq .View "list"}}checked{{end}}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg><span class="sr">Liste</span></label>
+    </div>
   </div>
-  {{if or .Watch .Jelly .Requests}}
-  <div class="seg" role="radiogroup" aria-label="Visionnage">
-    {{if or .Watch .Jelly}}<label><input type="radio" name="state" value="unwatched" {{if eq $s "unwatched"}}checked{{end}}><span>Jamais vus <b>{{num (index .Counts "unwatched")}}</b></span></label>{{end}}
-    {{if .Watch}}<label><input type="radio" name="state" value="abandoned" {{if eq $s "abandoned"}}checked{{end}}><span>Abandonnés <b>{{num (index .Counts "abandoned")}}</b></span></label>{{end}}
-    {{if and .Watch .Requests}}<label><input type="radio" name="state" value="reqnotseen" {{if eq $s "reqnotseen"}}checked{{end}}><span>Pas vus par le demandeur <b>{{num (index .Counts "reqnotseen")}}</b></span></label>{{end}}
+  <div class="chips" role="radiogroup" aria-label="Filtrer">
+    <label class="chip-f"><input type="radio" name="state" value="" {{if eq $s ""}}checked{{end}}><span>Tous<b>{{num (index .Counts "all")}}</b></span></label>
+    <span class="chips-sep" aria-hidden="true"></span>
+    <label class="chip-f"><input type="radio" name="state" value="todo" {{if eq $s "todo"}}checked{{end}}><span><i class="dot-i dot-i-warn"></i>À lier<b>{{num (index .Counts "todo")}}</b></span></label>
+    <label class="chip-f"><input type="radio" name="state" value="ok" {{if eq $s "ok"}}checked{{end}}><span><i class="dot-i dot-i-ok"></i>Complets<b>{{num (index .Counts "ok")}}</b></span></label>
+    <label class="chip-f"><input type="radio" name="state" value="none" {{if eq $s "none"}}checked{{end}}><span><i class="dot-i"></i>Sans rangée<b>{{num (index .Counts "none")}}</b></span></label>
+    {{with index .Counts "issues"}}<label class="chip-f"><input type="radio" name="state" value="issues" {{if eq $s "issues"}}checked{{end}}><span><i class="dot-i dot-i-bad"></i>À nettoyer<b>{{num .}}</b></span></label>{{end}}
+    {{if or .Watch .Jelly}}
+    <span class="chips-sep" aria-hidden="true"></span>
+    <label class="chip-f"><input type="radio" name="state" value="unwatched" {{if eq $s "unwatched"}}checked{{end}}><span>Jamais vus<b>{{num (index .Counts "unwatched")}}</b></span></label>
+    {{if .Watch}}<label class="chip-f"><input type="radio" name="state" value="abandoned" {{if eq $s "abandoned"}}checked{{end}}><span>Abandonnés<b>{{num (index .Counts "abandoned")}}</b></span></label>{{end}}
+    {{if and .Watch .Requests}}<label class="chip-f"><input type="radio" name="state" value="reqnotseen" {{if eq $s "reqnotseen"}}checked{{end}}><span>Pas vus par le demandeur<b>{{num (index .Counts "reqnotseen")}}</b></span></label>{{end}}
+    {{end}}
   </div>
-  {{end}}
-  <select name="folder" aria-label="Rangée">
-    <option value="">Toutes les rangées</option>
-    {{$f := .Folder}}{{range .Folders}}<option {{if eq . $f}}selected{{end}}>{{.}}</option>{{end}}
-  </select>
-  <select name="sort" aria-label="Tri">
-    <option value="">Ajout récent</option>
-    <option value="title" {{if eq .Sort "title"}}selected{{end}}>Titre</option>
-    <option value="size" {{if eq .Sort "size"}}selected{{end}}>Taille</option>
-    {{if or .Watch .Jelly}}<option value="watched" {{if eq .Sort "watched"}}selected{{end}}>Plus vus</option>{{end}}
-    {{if .Watch}}<option value="lastplay" {{if eq .Sort "lastplay"}}selected{{end}}>Dernière lecture</option>{{end}}
-  </select>
 </form>
 
 <div id="results">
 <p class="result-count">{{plural .Total "film" "films"}}{{if gt .Pages 1}}, page {{.Page}} sur {{.Pages}}{{end}}</p>
 
 {{if .Rows}}
+{{if eq .View "list"}}
 <table class="table lib">
   <thead><tr><th scope="col"><span class="sr">Affiche</span></th><th scope="col">Film</th><th scope="col">Rangées</th><th scope="col" class="num">Taille</th>{{if or .Watch .Jelly .Requests}}<th scope="col">Visionnage</th>{{end}}<th scope="col">État</th></tr></thead>
   <tbody>
@@ -63,6 +76,30 @@
   {{end}}
   </tbody>
 </table>
+{{else}}
+<ul class="grid">
+  {{range .Rows}}
+  <li>
+    <button class="card" hx-get="/library/movie?key={{.SourceDir | urlquery}}" hx-target="#drawer-body">
+      <span class="poster poster-lg">
+        <span class="poster-title" aria-hidden="true">{{.Title}}</span>
+        {{if .Poster}}<img src="{{thumb .Poster "w185"}}" alt="" loading="lazy" width="150" height="225">{{end}}
+        {{template "pbadge" dict "V" . "On" $.Data.Watch}}
+      </span>
+      <span class="card-title">{{.Title}}</span>
+      <span class="card-meta">
+        {{if .Year}}<span>{{.Year}}</span>{{end}}
+        {{if eq .State "ok"}}<span class="c-ok" title="Tous les hardlinks sont en place">{{plural (len .Targets) "rangée" "rangées"}}</span>
+        {{else if eq .State "none"}}<span class="muted">Sans rangée</span>
+        {{else}}<span class="c-warn">{{stateLabel .State}}</span>{{end}}
+        {{if .Issues}}<span class="c-bad">{{.Issues}} à nettoyer</span>{{end}}
+      </span>
+      {{with .Watch}}{{$w := .}}{{with .Requester}}<span class="card-req">Demandé par {{.Name}}{{if and .Matched $.Data.Watch}}{{$rs := $w.RequesterState}}, {{if eq $rs "seen"}}<b class="c-ok">vu</b>{{else if eq $rs "abandoned"}}<b class="c-warn">arrêté</b>{{else}}<b class="c-bad">pas vu</b>{{end}}{{end}}</span>{{end}}{{end}}
+    </button>
+  </li>
+  {{end}}
+</ul>
+{{end}}
 {{if gt .Pages 1}}
 <nav class="pager" aria-label="Pages">
   {{if .PrevURL}}<a href="{{.PrevURL}}" class="btn btn-quiet btn-sm">Page précédente</a>{{end}}

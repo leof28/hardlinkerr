@@ -28,6 +28,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>Nettoyage{{if .Issues}}<b class="badge" aria-label="{{.Issues}} à nettoyer">{{.Issues}}</b>{{end}}</a>
       <a href="/folders" {{if eq .Nav "folders"}}aria-current="page"{{end}}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Dossiers</a>
+      <span class="nav-sep" aria-hidden="true"></span>
       <a href="/settings" {{if eq .Nav "settings"}}aria-current="page"{{end}}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Paramètres</a>
       <a href="/logs" {{if eq .Nav "logs"}}aria-current="page"{{end}}>

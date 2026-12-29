@@ -199,6 +199,12 @@ func Aggregate(plays []tracearr.Play, ids []tracearr.Identity, requests []seerr.
 		}
 		w.Plays++
 		w.WatchMs += pl.DurationMs
+		if pl.Watched {
+			w.Completed++
+			if last > w.LastSeen {
+				w.LastSeen = last
+			}
+		}
 		if last > w.Last {
 			w.Last = last
 		}
